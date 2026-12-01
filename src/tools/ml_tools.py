@@ -13,7 +13,6 @@ outputs again if it fails. `metrics.json` must carry this run's id.
 from __future__ import annotations
 
 import json
-import logging
 import os
 from collections.abc import Iterable
 from pathlib import Path
@@ -49,6 +48,7 @@ from src.tools.data_tools import (
     _require,
     _RunTool,
 )
+from src.utils.run_failures import record_failure
 
 FEATURES = "features.csv"
 CONTRACT_RECHECK = "contract_recheck.json"
@@ -76,7 +76,6 @@ DOMAIN_ERRORS = (
     baseline_eval.EvaluationError,
     OSError,
 )
-logger = logging.getLogger(__name__)
 
 
 def clear_outputs(paths: RunPaths, names: Iterable[str]) -> None:
@@ -90,7 +89,7 @@ def _run_id(paths: RunPaths) -> str:
     return paths.run_dir.name
 
 
-def _read_metrics(paths: RunPaths) -> dict:
+def read_metrics(paths: RunPaths) -> dict:
     """metrics.json of THIS run, in the current schema."""
     _require(paths, METRICS)
     metrics = _read_json(paths.out(METRICS))
@@ -115,22 +114,18 @@ class _Ml(_RunTool):
 
     def _run(self, **kwargs: Any) -> str:
         clear_outputs(self.paths, self.produces)
+        run_id = _run_id(self.paths)
         try:
             return self._work(**kwargs)
         except ToolRefused as exc:
             clear_outputs(self.paths, self.produces)
-            logger.warning("%s refused in run %s: %s", self.name, _run_id(self.paths), exc)
+            record_failure(run_id, self.name, "refused", str(exc))
             raise
         except DOMAIN_ERRORS as exc:
             clear_outputs(self.paths, self.produces)
-            logger.warning(
-                "%s failed in run %s: %s: %s",
-                self.name,
-                _run_id(self.paths),
-                type(exc).__name__,
-                exc,
-            )
-            raise ToolRefused(f"{type(exc).__name__}: {exc}") from exc
+            reason = f"{type(exc).__name__}: {exc}"
+            record_failure(run_id, self.name, "failed", reason)
+            raise ToolRefused(reason) from exc
 
     def _work(self, **kwargs: Any) -> str:
         raise NotImplementedError
@@ -240,7 +235,7 @@ class TrainModelsTool(_Ml):
 # ------------------------------------------------------------------- Agent 6
 
 
-class GetEvaluationFactsTool(_RunTool):
+class GetEvaluationFactsTool(_Ml):
     name: str = "get_evaluation_facts"
     description: str = (
         "Return the numbered evaluation facts (backtest, final test and per demand group "
@@ -249,8 +244,10 @@ class GetEvaluationFactsTool(_RunTool):
         "only as a fact's exact display text followed by its id."
     )
 
-    def _run(self, **_: Any) -> str:
-        metrics = _read_metrics(self.paths)
+    produces: tuple[str, ...] = (EVALUATION_FACTS,)
+
+    def _work(self, **_: Any) -> str:
+        metrics = read_metrics(self.paths)
         facts = evaluation_text.build_facts(metrics)
         shown = [{**f, "display": fmt(f["value"], f["unit"])} for f in facts]
         self.paths.out(EVALUATION_FACTS).write_text(json.dumps(shown, indent=2), "utf-8")
@@ -278,7 +275,7 @@ class SaveNarrativeInput(BaseModel):
     interpretation: str = Field(..., description="Interpretation section in Markdown")
 
 
-class SaveEvaluationNarrativeTool(_RunTool):
+class SaveEvaluationNarrativeTool(_Ml):
     """Checks the narrative and, if it passes, writes evaluation_report.md and model_card.md.
 
     Every attempt is recorded in evaluation_attempts.json. Both files are written, with all
@@ -297,9 +294,10 @@ class SaveEvaluationNarrativeTool(_RunTool):
     )
     args_schema: type[BaseModel] = SaveNarrativeInput
 
-    def _run(self, summary: str, interpretation: str, **_: Any) -> str:
-        clear_outputs(self.paths, [EVALUATION_REPORT, MODEL_CARD])  # only a pass leaves them
-        metrics = _read_metrics(self.paths)
+    produces: tuple[str, ...] = (EVALUATION_REPORT, MODEL_CARD)  # only a pass leaves them
+
+    def _work(self, summary: str, interpretation: str, **_: Any) -> str:
+        metrics = read_metrics(self.paths)
         attempts = read_evaluation_attempts(self.paths)
         if len(attempts) >= MAX_SAVE_ATTEMPTS:
             return _json(
@@ -368,7 +366,7 @@ def write_reports(
 
 def write_template_reports(paths: RunPaths, reason: str) -> None:
     """Fallback for the runner: both files with the deterministic template narrative."""
-    metrics = _read_metrics(paths)
+    metrics = read_metrics(paths)
     write_reports(paths, metrics, reports.template_narrative(metrics), "template", reason)
 
 

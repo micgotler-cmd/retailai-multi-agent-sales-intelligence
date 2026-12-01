@@ -129,7 +129,7 @@ Local-only, git-ignored: `.env`, `.venv/`, a root `data/` folder for downloaded 
 | `src/tools/` | Thin typed CrewAI tools: call the tested logic, take file paths, return short JSON summaries (no data rows to the LLM, T-04) |
 | `src/flows/` | State model, gates, orchestration, logging of transitions |
 | `src/rag/` | Document ingestion, retrieval, citation verification |
-| `src/repositories/` | Storage interface and its two implementations; `run_artifacts.py` is the read-only reader of `artifacts/runs/<run_id>/` used by the Streamlit pages (lists runs, loads reports and texts, reports missing files, never reads `clean_data.csv`) |
+| `src/repositories/` | Storage interface and its two implementations; `run_artifacts.py` is the read-only reader of `artifacts/runs/<run_id>/` used by the Streamlit pages (lists runs, loads reports and texts, reports missing files, never opens the row-level `clean_data.csv`, `features.csv` or the binary `model.joblib`; it knows the Crew 2 file names) |
 | `src/utils/`, `config/` | Config loading, logging setup, non-secret settings |
 | `app/` | Streamlit pages; reads artifacts and the Repository |
 | `tests/` | Unit, integration, end-to-end |
