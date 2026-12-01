@@ -37,10 +37,10 @@ import sklearn
 
 from src.data.cleaning import CleaningError, date_of_day, day_to_date
 from src.data.scope import DEFAULT_SCOPE_PATH, DataScope, ScopeError, load_scope
+from src.ml import baseline, models
 from src.ml import evaluate_baseline as baseline_eval
 from src.ml import feature_spec as spec
 from src.ml import features as ft
-from src.ml import models
 from src.ml.baseline import HistoryError
 from src.ml.evaluate_baseline import DEFAULT_CLEAN_DATA, EvaluationError
 from src.ml.feature_spec import FeatureError
@@ -64,7 +64,7 @@ TEST_FORECAST_FILE = "test_forecast.csv"
 FORECAST_FILE = "forecast.csv"
 MODEL_FILE = "model.joblib"
 OUTPUT_FILES = (METRICS_FILE, TEST_FORECAST_FILE, FORECAST_FILE, MODEL_FILE)
-SCHEMA_VERSION = "2.0.0"
+SCHEMA_VERSION = "2.1.0"  # 2.1.0 adds the "evidence" block (fits and scorings, read by Gate 2)
 BUNDLE_VERSION = "1.0.0"
 SELECTION_METRIC = "mean overall MAE across the three backtest windows"
 TEST_FORECAST_COLUMNS = [
@@ -97,6 +97,47 @@ def model_version(variant: str, fitted_through_day: int, run_id: str) -> str:
     return f"{variant}-d{fitted_through_day}-{run_id}"
 
 
+class _Ledger:
+    """Records every model fit and every scoring from the data actually used (Gate 2 evidence).
+
+    A fit record holds the first and last day of the training rows that were really passed to
+    the model, not the day the code meant to use, so Gate 2 can check that no test-window day
+    was fitted on. A scoring record says which model was scored on which window.
+    """
+
+    def __init__(self) -> None:
+        self.fits: list[dict] = []
+        self.scorings: list[dict] = []
+
+    def fit(self, purpose: str, candidate: Candidate, rows: pd.DataFrame, origin_day: int):
+        """Fit the candidate on these rows and record what the rows were."""
+        model = models.fit(candidate, rows)
+        self.fits.append(
+            {
+                "purpose": purpose,
+                "model": candidate.variant,
+                "hyperparameters": candidate.params,
+                "origin_day": origin_day,
+                "n_training_rows": len(rows),
+                "first_training_day": int(rows["day"].min()),
+                "last_training_day": int(rows["day"].max()),
+            }
+        )
+        return model
+
+    def scored(self, model: str, window: str, role: str) -> None:
+        """Record that `model` was scored on `window` (role: backtest or test)."""
+        self.scorings.append({"model": model, "window": window, "role": role})
+
+    def document(self) -> dict:
+        return {
+            "purpose": "what each model was fitted on and where it was scored, recorded by the "
+            "training code from the rows it used (checked by Gate 2)",
+            "fits": self.fits,
+            "scorings": self.scorings,
+        }
+
+
 def run(
     features: pd.DataFrame, clean: pd.DataFrame, scope: DataScope, run_id: str
 ) -> tuple[dict, pd.DataFrame, pd.DataFrame, dict]:
@@ -104,8 +145,12 @@ def run(
     spec.validate_features(features, scope)
     day_1 = day_to_date(clean, scope)
     baseline_metrics, _ = baseline_eval.evaluate(clean, scope, run_id)
+    ledger = _Ledger()
+    for entry in baseline_metrics["backtest"]["windows"]:
+        ledger.scored(baseline.MODEL_NAME, entry["window"], "backtest")
+    ledger.scored(baseline.MODEL_NAME, baseline_metrics["test"]["window"], "test")
 
-    tuning = [_tune(c, features, clean, scope, day_1) for c in models.candidates()]
+    tuning = [_tune(c, features, clean, scope, day_1, ledger) for c in models.candidates()]
     best = _best_per_variant(tuning)
     selected = _select(best)
     chosen = best[selected]["candidate"]
@@ -113,13 +158,16 @@ def run(
 
     test_window = final_test_window(scope)
     test_origin = test_window.origin_day
-    test_model = models.fit(chosen, ft.training_rows(features, test_origin))
+    test_model = ledger.fit("test", chosen, ft.training_rows(features, test_origin), test_origin)
     test_forecast = _forecast(test_model, features, test_window)
     test_scores = score_forecast(test_forecast, _actual(clean, day_1, test_window), scope.items)
+    ledger.scored(selected, test_window.name, "test")
     test_entry = _window_entry(day_1, test_window, test_scores)
 
     final_fits = {
-        variant: models.fit(info["candidate"], ft.training_rows(features, scope.last_day))
+        variant: ledger.fit(
+            "refit", info["candidate"], ft.training_rows(features, scope.last_day), scope.last_day
+        )
         for variant, info in best.items()
     }
     future = _forecast(final_fits[selected], features, future_window(scope))
@@ -127,6 +175,7 @@ def run(
     metrics = _metrics_document(
         scope, run_id, tuning, best, selected, baseline_metrics, test_entry, day_1
     )
+    metrics["evidence"] = ledger.document()
     bundle = _bundle(run_id, scope, best, selected, final_fits)
     version = model_version(selected, scope.last_day, run_id)
     metrics["refit"]["model_version"] = version
@@ -142,12 +191,16 @@ def run(
     )
 
 
-def _tune(candidate: Candidate, features: pd.DataFrame, clean: pd.DataFrame, scope, day_1) -> dict:
+def _tune(
+    candidate: Candidate, features: pd.DataFrame, clean: pd.DataFrame, scope, day_1, ledger
+) -> dict:
     """Fit the candidate on each backtest window's history and score it there (only)."""
     entries = []
     for window in backtest_windows(scope):
-        model = models.fit(candidate, ft.training_rows(features, window.origin_day))
+        rows = ft.training_rows(features, window.origin_day)
+        model = ledger.fit(window.name, candidate, rows, window.origin_day)
         forecast = _forecast(model, features, window)
+        ledger.scored(candidate.variant, window.name, "backtest")
         scores = score_forecast(forecast, _actual(clean, day_1, window), scope.items)
         entries.append(_window_entry(day_1, window, scores))
     return {"candidate": candidate, "windows": entries, "mean_overall": mean_of_windows(entries)}
