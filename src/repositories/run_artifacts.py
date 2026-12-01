@@ -32,6 +32,9 @@ CREW1_FILES = (  # the Crew 1 outputs (M-02 artifacts and their supporting files
     "contract_check.json",
 )
 CREW2_REPORT_FILE = "crew2_report.json"
+FLOW_REPORT_FILE = "flow_report.json"
+MANIFEST_FILE = "run_manifest.json"
+FLOW_LOG_FILE = "flow.log"
 CREW2_FILES = (  # the Crew 2 outputs a run must have (forecasts hold predictions only)
     "features.csv",
     "contract_recheck.json",
