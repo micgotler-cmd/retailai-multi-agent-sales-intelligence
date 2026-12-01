@@ -199,7 +199,7 @@ def test_finish_without_warnings_completes():
 # ---------------------------------------------------------------- run isolation
 
 
-@pytest.mark.parametrize("run_id", ["", "../other", "a/b", "x" * 80, ".hidden", "a b"])
+@pytest.mark.parametrize("run_id", ["", "../other", "a/b", "x" * 80, ".hidden", "a b", "run\n"])
 def test_run_ids_that_could_leave_the_runs_folder_are_refused(run_id):
     with pytest.raises(ValueError):
         FlowState(run_id=run_id)

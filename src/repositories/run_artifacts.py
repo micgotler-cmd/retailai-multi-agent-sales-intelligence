@@ -48,8 +48,19 @@ CREW2_FILES = (  # the Crew 2 outputs a run must have (forecasts hold prediction
 # Row-level data and the binary model: presence only (T-04). The screens never open them.
 NEVER_READ = frozenset({"clean_data.csv", "features.csv", "model.joblib"})
 FALLBACK_MARKER = "<!-- insights_source: template -->"  # written by the Crew 1 runner
-RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z")  # \Z: `$` would accept a trailing newline
 RUN_ID_TIME = re.compile(r"^(\d{8}-\d{6})-")
+
+
+def check_run_id(run_id: str) -> str:
+    """The run id if it is safe to use as a folder name, else ValueError.
+
+    Every run id becomes a folder under the runs folder, so one that could leave it
+    (`../x`, a path, an empty or very long name) is refused wherever a run is started.
+    """
+    if not isinstance(run_id, str) or not RUN_ID.match(run_id):
+        raise ValueError(f"Invalid run id: {run_id!r}")
+    return run_id
 
 
 class RunNotFound(Exception):

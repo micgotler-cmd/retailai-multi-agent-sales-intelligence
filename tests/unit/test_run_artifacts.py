@@ -162,3 +162,12 @@ def test_names_match_the_crew1_runner():
     assert set(ra.CREW1_FILES) == set(c1.REQUIRED_OUTPUTS)
     assert ra.REPORT_FILE == c1.REPORT_FILE
     assert ra.FALLBACK_MARKER == c1.FALLBACK_MARKER
+
+
+@pytest.mark.parametrize("bad", ["run\n", "run\n\n", "a/b", "../x", "", "x" * 65, " run", "run "])
+def test_run_ids_with_a_newline_or_path_parts_are_invalid_everywhere(bad, tmp_path):
+    with pytest.raises(ValueError):
+        ra.check_run_id(bad)
+    with pytest.raises(ra.RunNotFound):
+        ra.load_run(bad, tmp_path)
+    assert ra.check_run_id("20261201-100000-abc123") == "20261201-100000-abc123"

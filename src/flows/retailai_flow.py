@@ -87,13 +87,13 @@ class FlowResult:
 class _Context:
     """Everything a step needs that must not be copied with the state."""
 
-    llm: Any
+    llm: Any = field(repr=False)  # a CrewAI LLM's repr contains the API key: never print it
     raw_dir: Path
     scope_path: Path
     run_dir: Path
     scope: DataScope | None
     budget: FlowBudget
-    secrets: tuple[str, ...]
+    secrets: tuple[str, ...] = field(repr=False)  # the values to redact: never print them
     crew1_runner: Callable
     crew2_runner: Callable
     log: Any = None  # the flow.log handler, to stamp each line with its stage

@@ -407,3 +407,45 @@ def test_evidence_shows_the_test_window_scored_once_for_two_models_only(result):
     assert all(s["role"] == "test" for s in on_test)
     other = [s for s in metrics["evidence"]["scorings"] if s["role"] == "backtest"]
     assert all(s["window"].startswith("backtest_") for s in other)
+
+
+# --- reproducibility of the Random Forest (phase gate finding, 2026-12-01) -------------------------
+
+
+def forest_candidate() -> Candidate:
+    return Candidate(
+        models.RANDOM_FOREST, {"n_estimators": 100, "max_depth": 6, "min_samples_leaf": 5}
+    )
+
+
+def test_a_fitted_forest_predicts_single_threaded_and_gives_identical_bytes(features, scope):
+    rows = ft.training_rows(features, scope.last_day)
+    future = ft.forecast_rows(features, future_window(scope))
+    model = models.fit(forest_candidate(), rows)
+    assert model.named_steps["model"].n_jobs == models.PREDICT_N_JOBS == 1
+    first = models.predict_units(model, future)
+    # With threads (n_jobs=-1) this loop gave several distinct byte patterns.
+    assert {models.predict_units(model, future).tobytes() for _ in range(60)} == {first.tobytes()}
+
+
+def test_refitting_the_forest_gives_identical_predictions_and_trees(features, scope):
+    rows = ft.training_rows(features, scope.last_day)
+    future = ft.forecast_rows(features, future_window(scope))
+    fits = [models.fit(forest_candidate(), rows) for _ in range(4)]
+    predictions = {models.predict_units(m, future).tobytes() for m in fits}
+    importances = {m.named_steps["model"].feature_importances_.tobytes() for m in fits}
+    assert len(predictions) == 1 and len(importances) == 1
+
+
+def test_the_forest_is_still_fitted_in_parallel(features, scope):
+    """Only prediction is single-threaded; fitting keeps using all cores."""
+    assert models.N_JOBS == -1
+    assert models.make_pipeline(forest_candidate()).named_steps["model"].n_jobs == -1
+
+
+def test_two_complete_runs_give_byte_identical_forecasts_and_metrics(features, clean, scope):
+    first = train.run(features, clean, scope, "run-1")
+    second = train.run(features, clean, scope, "run-1")
+    assert first[0] == second[0]  # every metric, the evidence block and the selection
+    for table_a, table_b in zip(first[1:3], second[1:3], strict=True):
+        assert table_a.to_csv(index=False) == table_b.to_csv(index=False)

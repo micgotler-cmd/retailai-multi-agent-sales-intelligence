@@ -692,3 +692,34 @@ def test_copying_a_finished_run_gives_the_same_gate_results(env, tmp_path):
     scope = load_scope(env[1])
     digests = gates.crew1_digests(copy)
     assert gates.gate1(copy, scope).passed and gates.gate2(copy, scope, digests).passed
+
+
+def test_the_flow_turns_crewai_telemetry_and_tracing_off_even_if_the_environment_says_on(
+    env, monkeypatch
+):
+    from src.utils.llm import TELEMETRY_OFF
+
+    for name in TELEMETRY_OFF:
+        monkeypatch.setenv(name, "false" if TELEMETRY_OFF[name] == "true" else "true")
+    flow(env, [])  # fails fast, but the Flow has set the process up first
+    assert {n: os.environ[n] for n in TELEMETRY_OFF} == TELEMETRY_OFF
+
+
+def test_the_flow_context_never_shows_the_llm_object_in_its_repr(env):
+    class KeyHoldingLLM:
+        def __repr__(self) -> str:
+            return f"LLM(api_key={SECRET})"
+
+    raw, scope, runs = env
+    ctx = rf._Context(
+        llm=KeyHoldingLLM(),
+        raw_dir=raw,
+        scope_path=scope,
+        run_dir=runs / RUN_ID,
+        scope=None,
+        budget=rf.FlowBudget(10, 10),
+        secrets=(SECRET,),
+        crew1_runner=None,
+        crew2_runner=None,
+    )
+    assert SECRET not in repr(ctx) and SECRET not in str(ctx)
