@@ -71,7 +71,7 @@ if run is not None:
 
     if text is not None:
         _source_banner(run.report, marker)
-        st.markdown(_without_fallback_note(text) if marker else text)
+        st.markdown(common.plain_markdown(_without_fallback_note(text) if marker else text))
 
     if summary is not None:
         tables = summary.get("tables") or {}

@@ -32,7 +32,7 @@ def _total_tokens(llm: BaseLLM) -> int:
 class LLMBudget:
     """Counts LLM calls and tokens for one run and blocks calls beyond the caps."""
 
-    llm: BaseLLM
+    llm: BaseLLM = field(repr=False)  # its repr contains the API key: never print it
     max_calls: int
     max_tokens: int
     calls: int = 0

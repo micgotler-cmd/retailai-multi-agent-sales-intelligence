@@ -372,3 +372,16 @@ def test_run_reader_recognizes_fallback_insights(setup):
     run(setup, script)
     text, fallback = ra.load_run(RUN_ID, setup[2]).insights()
     assert fallback is True and text.startswith("> **Fallback insights.**")
+
+
+@pytest.mark.parametrize("bad", ["../escape", "a/b", "..", "x" * 80, "run\n"])
+def test_a_run_id_that_could_leave_the_runs_folder_is_refused_before_anything_is_created(
+    setup, bad
+):
+    raw, scope, runs, _ = setup
+    runs.mkdir(parents=True, exist_ok=True)
+    before = sorted(p.name for p in runs.parent.iterdir())
+    with pytest.raises(ValueError):
+        c1.run_data_analyst_crew(fake_llm([]), raw, scope, runs, bad, **CAPS)
+    assert sorted(p.name for p in runs.parent.iterdir()) == before  # no folder was created
+    assert list(runs.iterdir()) == []

@@ -19,7 +19,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field, field_validator
 
 from src.flows.gates import GateResult
-from src.repositories.run_artifacts import RUN_ID
+from src.repositories.run_artifacts import check_run_id
 
 logger = logging.getLogger(__name__)
 
@@ -107,9 +107,7 @@ class FlowState(BaseModel):
     @field_validator("run_id")
     @classmethod
     def _run_id_is_a_folder_name(cls, value: str) -> str:
-        if not RUN_ID.match(value):
-            raise ValueError(f"Invalid run id: {value!r}")
-        return value
+        return check_run_id(value)
 
     def __setattr__(self, name: str, value) -> None:
         if name in _PROTECTED:

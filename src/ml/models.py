@@ -35,7 +35,13 @@ RANDOM_FOREST_GRID = {  # 2 x 2 x 2 = 8 candidates
     "min_samples_leaf": [5, 20],
 }
 GRIDS = {RIDGE: RIDGE_GRID, RANDOM_FOREST: RANDOM_FOREST_GRID}
-N_JOBS = -1  # random_state fixes the forest, so the thread count does not change results
+N_JOBS = -1  # fitting only: random_state fixes every tree, so the thread count cannot change it
+# Predicting is always single-threaded (see `fit`): with several threads the forest adds the
+# trees' predictions in whatever order the threads finish, and floating-point addition is not
+# associative, so the same fitted model gave results that differ by about 1e-15 from call to
+# call. That broke "same inputs, identical results" (M-20) when a value sat near a rounding
+# boundary (found in the phase gate, 2026-12-01).
+PREDICT_N_JOBS = 1
 
 
 class ModelError(Exception):
@@ -90,7 +96,10 @@ def fit(candidate: Candidate, rows: pd.DataFrame) -> Pipeline:
     if rows[spec.FEATURE_COLUMNS].isna().any().any() or rows[spec.TARGET_COLUMN].isna().any():
         raise ModelError("Training rows must have complete features and a target")
     pipeline = make_pipeline(candidate)
-    return pipeline.fit(rows[spec.FEATURE_COLUMNS], rows[spec.TARGET_COLUMN])
+    pipeline.fit(rows[spec.FEATURE_COLUMNS], rows[spec.TARGET_COLUMN])
+    if candidate.variant == RANDOM_FOREST:
+        pipeline.set_params(model__n_jobs=PREDICT_N_JOBS)  # deterministic summation order
+    return pipeline
 
 
 def predict_units(pipeline: Pipeline, rows: pd.DataFrame) -> np.ndarray:

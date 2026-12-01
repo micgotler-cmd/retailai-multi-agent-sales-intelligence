@@ -237,7 +237,7 @@ def run_data_analyst_crew(
     like an OpenAI key), because it stores error messages and agent answers.
     """
     disable_crewai_telemetry()
-    run_id = run_id or new_run_id()
+    run_id = run_artifacts.check_run_id(run_id or new_run_id())  # it becomes a folder name
     paths = dt.RunPaths(Path(raw_dir), Path(scope_path), Path(runs_dir) / run_id)
     paths.run_dir.mkdir(parents=True, exist_ok=True)  # the CLI may have created it for the log
     used = [

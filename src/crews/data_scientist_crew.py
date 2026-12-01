@@ -391,8 +391,9 @@ def run_data_scientist_crew(
     are required, so no run is ever uncapped. crew2_report.json is redacted like the logs.
     """
     disable_crewai_telemetry()
+    run_artifacts.check_run_id(run_id)  # it becomes a folder name: never `../x`
     paths = dt.RunPaths(Path(raw_dir), Path(scope_path), Path(runs_dir) / run_id)
-    if not run_id or not paths.run_dir.is_dir():
+    if not paths.run_dir.is_dir():
         raise FileNotFoundError(f"Crew 1 run folder not found: {paths.run_dir}")
     before = _digests(paths)
     mt.clear_outputs(paths, OWN_FILES)  # a rerun starts clean; only Crew 2's own files

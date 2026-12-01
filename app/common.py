@@ -8,6 +8,7 @@ streamlit_app.py and stores the chosen run id in the session state.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -60,3 +61,36 @@ def missing_files_message(run: ra.RunArtifacts, names: list[str]) -> bool:
     for name, error in unreadable.items():
         st.warning(f"{name} {error}.")
     return not missing and not unreadable
+
+
+# --- LLM-written text on screens ---------------------------------------------------------------
+# The citation checks prove that numbers are cited facts; they do not look at Markdown links or
+# images. A page that shows agent text (insights.md, evaluation_report.md, model_card.md) must pass
+# it through `plain_markdown` first, so agent text can never make the browser load an external
+# image or offer a link to follow. Raw HTML is already shown as text by st.markdown (never pass
+# unsafe_allow_html=True).
+
+_FENCE = re.compile(r"(^```.*?^```[ \t]*$)", re.DOTALL | re.MULTILINE)
+_TARGET = (
+    r"(?:\((?:[^()]|\([^()]*\))*\)|\[[^\]]*\])"  # (url) with one level of nested ( ), or [ref]
+)
+_IMAGE = re.compile(r"!\[([^\]\n]{0,300})\]\s*" + _TARGET)  # bounded: no quadratic scans
+_LINK = re.compile(r"\[([^\]\n]{1,300})\]\s*" + _TARGET)
+_REFERENCE = re.compile(r"^[ \t]{0,3}\[[^\]]+\]:[ \t]*\S.*$", re.MULTILINE)
+_AUTOLINK = re.compile(r"<(?:[a-z][a-z0-9+.\-]*:[^>\s]*|[^>\s@]+@[^>\s]+)>", re.IGNORECASE)
+_BARE_URL = re.compile(r"(?:\b[a-z][a-z0-9+.\-]*://|\bwww\.)[^\s<>)\]]+", re.IGNORECASE)
+LINK_REMOVED = "(link removed)"
+
+
+def plain_markdown(text: str) -> str:
+    """Agent Markdown without images, links, link definitions and URLs; headings, lists,
+    emphasis, tables and fact citations like `[F12]` stay. Code fences are returned unchanged
+    (st.markdown shows them as code)."""
+    parts = _FENCE.split(text)
+    for i in range(0, len(parts), 2):  # even parts are outside code fences
+        part = _REFERENCE.sub("", parts[i])
+        part = _IMAGE.sub(lambda m: m.group(1) or "(image removed)", part)
+        part = _LINK.sub(lambda m: m.group(1), part)
+        part = _AUTOLINK.sub(LINK_REMOVED, part)
+        parts[i] = _BARE_URL.sub(LINK_REMOVED, part)
+    return "".join(parts)

@@ -273,7 +273,7 @@ def test_an_unknown_run_folder_is_an_error_and_creates_nothing(setup):
     with pytest.raises(FileNotFoundError):
         run(setup, [], run_id="no-such-run")
     assert not (runs / "no-such-run").exists()
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(ValueError):
         run(setup, [], run_id="")
 
 
@@ -555,3 +555,18 @@ def test_agent_6_task_carries_the_wording_rules(setup):
     ):
         assert expected in text
     assert f"at most {dt.MAX_SAVE_ATTEMPTS} attempts" in text  # the retry limit is unchanged
+
+
+@pytest.mark.parametrize("bad", ["../escape", "a/b", "..", ".hidden", "x" * 80, "a b", "run\n"])
+def test_a_run_id_that_could_leave_the_runs_folder_is_refused_and_nothing_is_touched(setup, bad):
+    raw, scope, runs, run_dir = setup
+    before = crew1_digests(run_dir)
+    outside = runs.parent / "escape"
+    outside.mkdir(exist_ok=True)
+    (outside / c2.REPORT_FILE).write_text("keep me", encoding="utf-8")
+    (outside / mt.METRICS).write_text("keep me", encoding="utf-8")
+    with pytest.raises(ValueError):
+        c2.run_data_scientist_crew(fake_llm([]), raw, scope, runs, bad, **CAPS)
+    assert (outside / c2.REPORT_FILE).read_text(encoding="utf-8") == "keep me"
+    assert (outside / mt.METRICS).read_text(encoding="utf-8") == "keep me"
+    assert crew1_digests(run_dir) == before
