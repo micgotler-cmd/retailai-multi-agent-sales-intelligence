@@ -112,7 +112,7 @@ Add one row per feature branch and its PR (target `dev`) as work starts.
 | 2026-12-01 | Crew 2 agents (Feature Engineer, Model Trainer, Model Evaluator), crew and runner; shared forecast-file check in `src/ml/outputs_check.py`; per-run tool failure collection into `crew2_report.json`; Crew 1 files proven unchanged by digests; fake-LLM integration tests; ruff clean (P-09 PR 2) | #36 |
 | 2026-12-01 | **First real Crew 2 run** (both developers approved; caps 25 calls, 120,000 tokens): completed, 9 calls, 17,262 tokens, 8 of 8 files, forecast checks passed, Crew 1 files unchanged, agent narrative on attempt 3 of 3, no template fallback; human review limitations recorded | #37 |
 | 2026-12-01 | Flow state machine, ingestion gate, Gate 1 (independent contract re-check), Gate 2 (evidence and recomputation), Flow-level budget; `metrics.json` schema 2.1.0 with training evidence (P-10 PR 1) | #38 merged |
-| 2026-12-01 | The CrewAI Flow with ingestion gate, both crews, Gate 1 and Gate 2; fallback warnings; run manifest, Flow report and Flow log; fake-LLM tests including a real-data end-to-end (P-10 PR 2) | PR pending |
+| 2026-12-01 | The CrewAI Flow with ingestion gate, both crews, Gate 1 and Gate 2; fallback warnings; run manifest, Flow report and Flow log; fake-LLM tests including a real-data end-to-end (P-10 PR 2) | #39 |
 
 ## Handover to Dev B: Crew 2 (2026-11-26)
 
