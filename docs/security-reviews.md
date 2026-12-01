@@ -54,7 +54,22 @@ Earlier gates: data foundation (2026-11-23) and Crew 1 (2026-11-24), recorded in
 ### Limitations of this review
 
 - It is a code and configuration review plus scans, not a penetration test; it did not use the `security-review` skill.
-- The network claim ("only `api.openai.com` is contacted") is enforced in tests by a guard against non-local connections, and was observed in the three real Crew 1 runs at the earlier gate. It has not been observed in a real Flow run; the real run is the time to check it, with the method used before.
+- The network claim ("only `api.openai.com` is contacted") was enforced in tests by a guard and observed in the three real Crew 1 runs. **It was observed in a real Flow run on 2026-12-01 (see the follow-up below), so this limitation is closed.**
 - The agents' wording is checked for numbers, not for meaning; human review of every report and model card remains necessary.
 - No CI workflow exists (follow-up task P-18 in [progress.md](progress.md)); until then, tests and ruff are run by hand before every PR.
 - Agent 7, RAG, Supabase and the forecasting pages are not built and were not reviewed.
+
+### Follow-up: the first real Flow run, 2026-12-01
+
+Run `20261201-134501-fbe260`, both developers' approval beforehand; evidence [docs/evidence/real-flow-run-20261201-134501-fbe260.json](evidence/real-flow-run-20261201-134501-fbe260.json).
+
+| Check | Result |
+|---|---|
+| Network | A wrapper installed a Python audit hook (all threads) and recorded hostnames and ports only. Lookups: `api.openai.com:443` (2). Connections: one address on port 443 (2), which `api.openai.com` resolved to when checked after the run. No other host. Method kept as `docs/evidence/net_audit.py.txt` |
+| Secrets | The API key, any `sk-` string, any absolute path and the user's name searched in 27 files (the run folder, the console output, the network summary): 0 hits |
+| Accepted risk 1 (CrewAI output store) | Re-inspected after the run, as the risk entry requires: 3 rows; no key, no key-shaped string, no absolute path, no row of `clean_data.csv`. The classification stays low |
+| Data to the LLM (T-04) | Tool summaries and numbered facts only, by design; the end-to-end tests check that no data row appears in any prompt. The real prompts themselves were not recorded |
+| Logs | `flow.log`: 172 lines, each stamped with its stage; the warnings and errors in it are the expected rejected attempts and the zero-sales-day notice |
+| Findings | None. No change to the severity of any accepted risk |
+
+The temporary wrapper and its summary were deleted after the evidence was copied; the record above is what remains.
