@@ -373,3 +373,37 @@ def test_default_outputs_are_ignored_by_git():
         if probe.returncode == 128:
             pytest.skip("not a git repository")
         assert probe.returncode == 0, name
+
+
+# --- evidence recorded for Gate 2 ---------------------------------------------------------------
+
+
+def test_metrics_carry_the_fit_and_scoring_evidence(result, scope):
+    metrics = result[0]
+    assert metrics["schema_version"] == train.SCHEMA_VERSION == "2.1.0"
+    fits = metrics["evidence"]["fits"]
+    n_candidates = metrics["selection"]["n_candidates"]
+    purposes = [f["purpose"] for f in fits]
+    assert purposes.count("test") == 1 and purposes.count("refit") == len(models.VARIANTS)
+    assert sum(p.startswith("backtest_") for p in purposes) == 3 * n_candidates
+    assert all(f["n_training_rows"] > 0 for f in fits)
+
+
+def test_evidence_records_the_rows_really_used_not_the_intended_day(result, scope):
+    fits = result[0]["evidence"]["fits"]
+    test_fit = next(f for f in fits if f["purpose"] == "test")
+    assert test_fit["origin_day"] == test_fit["last_training_day"] == TRAIN_LAST_FOR_TEST
+    assert all(f["last_training_day"] == scope.last_day for f in fits if f["purpose"] == "refit")
+    backtest = [f for f in fits if f["purpose"].startswith("backtest_")]
+    assert all(f["last_training_day"] <= f["origin_day"] < TEST_FIRST for f in backtest)
+
+
+def test_evidence_shows_the_test_window_scored_once_for_two_models_only(result):
+    metrics = result[0]
+    on_test = [s for s in metrics["evidence"]["scorings"] if s["window"] == "test"]
+    assert sorted(s["model"] for s in on_test) == sorted(
+        [metrics["selected_model"], "seasonal_naive"]
+    )
+    assert all(s["role"] == "test" for s in on_test)
+    other = [s for s in metrics["evidence"]["scorings"] if s["role"] == "backtest"]
+    assert all(s["window"].startswith("backtest_") for s in other)
