@@ -261,7 +261,7 @@ Purpose, training data summary, metrics, limitations (intermittent demand, no in
 
 ## Reproducibility (M-20)
 
-A run manifest stores: seeds, library versions, dataset version, selected items, split boundaries, assumptions and `run_id`. Deterministic steps must give identical results for the same inputs and seed.
+A run manifest (`run_manifest.json`, written by the Flow once before the first LLM call and never changed; see [architecture.md](architecture.md#validation-gates)) stores: seeds, library versions, dataset version (raw file fingerprints), selected items, split boundaries, assumptions and `run_id`, plus the Git commit. Deterministic steps must give identical results for the same inputs and seed.
 
 ## Optional: promotions analysis (O-03)
 
