@@ -537,3 +537,21 @@ def test_the_run_artifacts_reader_never_opens_features_or_the_model(setup):
             loaded.text(name)
     assert loaded.text("evaluation_report.md") is not None
     assert loaded.json(c2.REPORT_FILE)["status"] == "completed"
+
+
+def test_agent_6_task_carries_the_wording_rules(setup):
+    raw, scope, _runs, run_dir = setup
+    crew = c2.build_crew(fake_llm([]), dt.RunPaths(raw, scope, run_dir))
+    text = crew.tasks[2].description
+    for expected in (
+        "Wording rules",
+        "never state or imply guaranteed or expected future reliability",
+        "do not call a difference significant, meaningful",
+        "Do not recommend using or relying on the model",
+        "Acceptable:",
+        "Unacceptable: 'These results provide a reliable basis",
+        "Unacceptable: 'The improvement is meaningful.'",
+        "Unacceptable: 'Ridge will keep outperforming the baseline.'",
+    ):
+        assert expected in text
+    assert f"at most {dt.MAX_SAVE_ATTEMPTS} attempts" in text  # the retry limit is unchanged
