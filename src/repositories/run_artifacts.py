@@ -31,7 +31,19 @@ CREW1_FILES = (  # the Crew 1 outputs (M-02 artifacts and their supporting files
     "dataset_contract.json",
     "contract_check.json",
 )
-NEVER_READ = frozenset({"clean_data.csv"})  # row-level data: presence only (T-04)
+CREW2_REPORT_FILE = "crew2_report.json"
+CREW2_FILES = (  # the Crew 2 outputs a run must have (forecasts hold predictions only)
+    "features.csv",
+    "contract_recheck.json",
+    "model.joblib",
+    "metrics.json",
+    "test_forecast.csv",
+    "forecast.csv",
+    "evaluation_report.md",
+    "model_card.md",
+)
+# Row-level data and the binary model: presence only (T-04). The screens never open them.
+NEVER_READ = frozenset({"clean_data.csv", "features.csv", "model.joblib"})
 FALLBACK_MARKER = "<!-- insights_source: template -->"  # written by the Crew 1 runner
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 RUN_ID_TIME = re.compile(r"^(\d{8}-\d{6})-")

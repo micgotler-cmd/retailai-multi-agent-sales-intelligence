@@ -106,7 +106,7 @@ def test_refusals_are_logged_with_their_reason(paths, caplog):
     failed = json.loads(paths.out(dt.CONTRACT_CHECK).read_text())
     failed["status"] = "fail"
     paths.out(dt.CONTRACT_CHECK).write_text(json.dumps(failed))
-    with caplog.at_level("WARNING", logger="src.tools.ml_tools"):
+    with caplog.at_level("WARNING", logger="retailai.run_failures"):
         refused(mt.BuildFeaturesTool, paths)
     assert "build_features refused in run run-1: Gate 1 did not pass" in caplog.text
 

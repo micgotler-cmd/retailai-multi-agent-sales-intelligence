@@ -21,7 +21,7 @@ NO_INVENTED_NUMBERS = (
 )
 
 
-def _agent(
+def make_agent(
     role: str,
     goal: str,
     backstory: str,
@@ -44,7 +44,7 @@ def _agent(
 
 def create_data_validator(llm: BaseLLM, tools: list[BaseTool]) -> Agent:
     """Agent 1: checks the raw M5 files before anything else runs."""
-    return _agent(
+    return make_agent(
         role="Data Validator",
         goal="Confirm the raw M5 files are complete and valid for the approved scope, and "
         "report every blocking failure and warning clearly.",
@@ -57,7 +57,7 @@ def create_data_validator(llm: BaseLLM, tools: list[BaseTool]) -> Agent:
 
 def create_data_cleaner(llm: BaseLLM, tools: list[BaseTool]) -> Agent:
     """Agent 2: reshapes and cleans the data with the approved rules (T-13)."""
-    return _agent(
+    return make_agent(
         role="Data Cleaner",
         goal="Produce clean_data.csv with the approved cleaning rules and document every "
         "cleaning action with its counts.",
@@ -70,7 +70,7 @@ def create_data_cleaner(llm: BaseLLM, tools: list[BaseTool]) -> Agent:
 
 def create_business_analyst(llm: BaseLLM, tools: list[BaseTool]) -> Agent:
     """Agent 3: EDA, evidence-based insights and the dataset contract."""
-    return _agent(
+    return make_agent(
         role="Business Analyst",
         goal="Turn the EDA facts into clear, evidence-based business insights and write the "
         "dataset contract for the Data Scientist Crew.",
