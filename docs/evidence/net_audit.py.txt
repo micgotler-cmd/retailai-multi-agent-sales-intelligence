@@ -1,0 +1,49 @@
+"""Records every hostname looked up and every address connected to while a module runs.
+
+    python artifacts/real-run/net_audit.py <module> [args...]
+
+Uses Python's audit hooks (all threads, no extra install). Records hosts and ports only, never
+content. Writes artifacts/real-run/network_summary.json on exit. Temporary tool, not committed.
+"""
+import atexit
+import json
+import runpy
+import sys
+import threading
+from collections import Counter
+from pathlib import Path
+
+OUT = Path(__file__).with_name("network_summary.json")
+lookups, connects = Counter(), Counter()
+lock = threading.Lock()
+
+
+def hook(event, args):
+    try:
+        if event == "socket.getaddrinfo":
+            with lock:
+                lookups[f"{args[0]}:{args[1]}"] += 1
+        elif event in ("socket.gethostbyname", "socket.gethostbyaddr"):
+            with lock:
+                lookups[f"{event.split('.')[1]}:{args[0]}"] += 1
+        elif event == "socket.connect":
+            address = args[1]
+            if isinstance(address, tuple):
+                with lock:
+                    connects[f"{address[0]}:{address[1]}"] += 1
+            else:
+                with lock:
+                    connects[f"unix:{address}"] += 1
+    except Exception:  # an audit hook must never break the program
+        pass
+
+
+def write_summary():
+    OUT.write_text(json.dumps({"lookups": dict(lookups), "connects": dict(connects)}, indent=2))
+
+
+if __name__ == "__main__":
+    sys.addaudithook(hook)
+    atexit.register(write_summary)
+    module, sys.argv = sys.argv[1], sys.argv[1:]
+    runpy.run_module(module, run_name="__main__", alter_sys=True)
