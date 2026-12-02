@@ -11,8 +11,8 @@ from app import charts
 from src.repositories import run_artifacts as ra
 from tests.app.test_streamlit_app import start
 
-EDA = "pages/eda.py"
-INSIGHTS = "pages/insights.py"
+EDA = "views/eda.py"
+INSIGHTS = "views/insights.py"
 
 
 def set_report(run_dir: Path, **changes) -> None:
