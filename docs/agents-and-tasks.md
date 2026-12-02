@@ -91,6 +91,11 @@ The first real run of the whole Flow (`uv run python -m src.flows.retailai_flow`
 
 **Human review remains necessary.** The citation check proves that every number is a cited, correctly labeled fact; it does not prove that every sentence is a sound conclusion, and the wording rules are instructions to the model, not checks. Both developers review `evaluation_report.md` and `model_card.md` of this run before the release (the Streamlit app has no page for them yet, so they are read as files).
 
+**Human review outcome (2026-12-02, both developers, with a cross-check against `metrics.json`): PASS WITH MINOR NOTES.**
+- *Confirmed:* the numbers agree (backtest, hyperparameters, per item, per demand group); the model selection is the deterministic one; backtest, final test and refit are kept apart; the MAE improvement of about 18.4% is correct; the agent-written narrative has no future-performance guarantee and no claim of statistical significance; the limitations and intended use are documented appropriately.
+- *Minor, non-blocking observations (future improvements, P-20; nothing is changed now):* (1) Agent 6's interpretation mostly restates the metrics and offers little analysis; (2) a future report could point out the trade-off in the low-demand group, where Ridge has the worse MAE (0.6465 against 0.6190 for Seasonal Naive) but the better RMSE (0.8560 against 1.2344); (3) some static limitation statements could be more precise; (4) the reproducibility wording in the reports should separate deterministic ML results from LLM-written narrative (the project documentation already does, see [data-and-ml.md](data-and-ml.md#reproducibility-m-20)); (5) the look-ahead of product selection and EDA in backtest windows 1 and 2 is now documented in [data-and-ml.md](data-and-ml.md#leakage-prevention-m-17), but not yet in the reports and the model card.
+- *Not changed by this review:* the checker, the prompts, the report templates and the ML pipeline, and no further LLM run was made.
+
 ## Agent 7: Business Recommendation Agent (O-01)
 
 Runs once, after Gate 2. Does not rerun the Business Analyst. Full design: [rag-and-recommendations.md](rag-and-recommendations.md).

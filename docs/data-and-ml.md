@@ -222,6 +222,12 @@ Covariates for any forecast day, test or future, may only be information availab
 - Rolling features exclude the target day.
 - Test observations are never used for fitting, feature selection or tuning.
 - Unknown future prices are not assumed.
+
+**Known limitation: product selection and EDA look ahead of backtest windows 1 and 2** (noted in the human review of the first real Flow run, 2026-12-02). The 20 products, their demand groups (T-03) and the EDA findings use the training period d_1 to d_1885 (T-09). That period includes all of backtest window 1 (d_1830 to d_1857) and window 2 (d_1858 to d_1885), so the choice of products reflects sales that are the forecast targets of those two windows. What this does and does not mean:
+- *No target information reaches a model.* The products were chosen by a fixed rule on history length, zero-sales share and average volume, not by how well any model forecasts them; `demand_group` is metadata and not a feature; EDA output is descriptive and not a model input. The leakage tests above are unaffected.
+- *It limits how the backtest scores in windows 1 and 2 may be read.* They describe products chosen with knowledge of those windows, so they can be somewhat more favorable, and less representative of other products, than a selection made before each origin would give. The size of the effect was not measured. The model comparison and tuning use the mean of all three windows; the ranking of the candidates is probably little affected, but this is not proven.
+- *Backtest window 3 (d_1886 to d_1913) and the final test window (d_1914 to d_1941) are not affected:* selection and EDA never saw them, so the test scores of the final evaluation are free of this look-ahead. They remain one 28-day measurement of 20 products in one store.
+- *Where it is not yet stated:* the reports and the model card do not mention it (their templates are unchanged); adding it is follow-up P-20.
 - Automated tests enforce these rules: see [testing-strategy.md](testing-strategy.md).
 
 ## Models and evaluation (D-04, D-05)
