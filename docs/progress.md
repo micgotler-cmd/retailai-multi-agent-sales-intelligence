@@ -75,9 +75,9 @@ Task status: Not Started, In Progress, Blocked, In Review, Completed. Test statu
 | `feature/crew2-tools` | `dev` | Crew 2 tools, evaluation facts and narrative check, report templates, `model_version` (P-09 PR 1) | Merged | #34 |
 | `docs/plan-simple-update` | `dev` | Simple plan updated with the Crew 2 tools and next steps | Merged | #35 |
 | `feature/crew2-crew` | `dev` | Crew 2 agents, crew and runner, shared forecast check, failure collection (P-09 PR 2) | Merged | #36 |
-| `docs/crew2-real-run` | `dev` | Record the first real Crew 2 run and its limitations, plus the Agent 6 wording rules (documentation and one task-text change) | In review (Dev A reviews) | #42 |
+| `docs/crew2-real-run` | `dev` | Record the first real Crew 2 run and its limitations, plus the Agent 6 wording rules (documentation and one task-text change) | Merged | #37 |
 | `feature/flow-gates` | `dev` | Flow state, gates and Flow-level budget; training evidence for Gate 2 (P-10 PR 1) | Merged | #38 |
-| `feature/flow-run` | `dev` | The CrewAI Flow, run manifest, Flow report and Flow log (P-10 PR 2) | In review (Dev A reviews) | #42 |
+| `feature/flow-run` | `dev` | The CrewAI Flow, run manifest, Flow report and Flow log (P-10 PR 2) | Merged | #39 |
 
 Add one row per feature branch and its PR (target `dev`) as work starts.
 
