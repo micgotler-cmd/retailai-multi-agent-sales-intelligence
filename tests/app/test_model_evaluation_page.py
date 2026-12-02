@@ -13,7 +13,7 @@ import pytest
 from src.repositories import run_artifacts as ra
 from tests.app.test_streamlit_app import start
 
-PAGE = "pages/model_evaluation.py"
+PAGE = "views/model_evaluation.py"
 HOSTILE = (
     "# Report\n\nRidge has a test MAE of 1.35 [F10].\n\n"
     "![pixel](https://evil.example/p.png?leak=1)\n\n[read more](https://evil.example/a) and "
@@ -100,7 +100,7 @@ def test_the_page_loads_on_a_complete_run(crew2_run):
 
 def test_the_page_is_registered_in_the_navigation():
     source = Path("app/streamlit_app.py").read_text(encoding="utf-8")
-    assert '"Forecasting"' in source and "pages/model_evaluation.py" in source
+    assert '"Forecasting"' in source and "views/model_evaluation.py" in source
 
 
 def test_the_headline_numbers_are_the_values_in_metrics(crew2_run):

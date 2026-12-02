@@ -16,7 +16,7 @@ from app import common
 from src.repositories import run_artifacts as ra
 
 APP = str(Path(__file__).resolve().parents[2] / "app" / "streamlit_app.py")
-PAGES = ["pages/home.py", "pages/data_quality.py", "pages/eda.py", "pages/insights.py"]
+PAGES = ["views/home.py", "views/data_quality.py", "views/eda.py", "views/insights.py"]
 DONE = "20261124-164623-7d1d1d"
 OLDER = "20261123-182519-44fd68"
 FAILED = "20261125-080000-bbbbbb"
@@ -154,7 +154,7 @@ def test_chosen_run_is_kept_when_changing_page(runs):
     st.navigation (the app itself keeps them), so the page content is checked."""
     at = start()
     at.sidebar.selectbox[0].set_value(OLDER).run()
-    at.switch_page("pages/insights.py")
+    at.switch_page("views/insights.py")
     at.run()
     assert not at.exception
     assert any("Fallback insights" in w.value for w in at.warning)  # OLDER is a fallback run

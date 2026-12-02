@@ -77,7 +77,7 @@ def test_the_insights_page_shows_agent_text_without_links_or_images(tool_run):
         "[read more](https://evil.example/a) or see https://evil.example/b\n",
         encoding="utf-8",
     )
-    at = start("pages/insights.py")
+    at = start("views/insights.py")
     shown = " ".join(m.value for m in at.markdown)
     assert "Sunday is busy [F1]" in shown and "read more" in shown
     assert "evil.example" not in shown and "](" not in shown

@@ -6,6 +6,10 @@ Start it from the repository root:
 The pages only read the outputs of finished runs in artifacts/runs/; nothing
 here starts a run or calls an LLM (a run button comes with the Flow, P-10).
 The forecasting pages (Dev B) are in PAGES under "Forecasting".
+
+The page files are in `app/views/`, deliberately not `app/pages/`: with a folder called `pages`
+next to this script, Streamlit runs a page file directly when its address is opened (a deep link
+or a reload), skipping this script and its import path setup.
 """
 
 from __future__ import annotations
@@ -24,16 +28,16 @@ from src.repositories import run_artifacts as ra
 
 PAGES = {
     "Overview": [
-        st.Page("pages/home.py", title="Home", icon=":material/home:", default=True),
+        st.Page("views/home.py", title="Home", icon=":material/home:", default=True),
     ],
     "Data": [
-        st.Page("pages/data_quality.py", title="Data Quality", icon=":material/fact_check:"),
-        st.Page("pages/eda.py", title="Exploratory Data Analysis", icon=":material/bar_chart:"),
-        st.Page("pages/insights.py", title="Business Insights", icon=":material/lightbulb:"),
+        st.Page("views/data_quality.py", title="Data Quality", icon=":material/fact_check:"),
+        st.Page("views/eda.py", title="Exploratory Data Analysis", icon=":material/bar_chart:"),
+        st.Page("views/insights.py", title="Business Insights", icon=":material/lightbulb:"),
     ],
     "Forecasting": [
         st.Page(
-            "pages/model_evaluation.py", title="Model Evaluation", icon=":material/monitoring:"
+            "views/model_evaluation.py", title="Model Evaluation", icon=":material/monitoring:"
         ),
     ],
 }

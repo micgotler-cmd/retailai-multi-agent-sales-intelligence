@@ -225,7 +225,7 @@ def importers() -> list[str]:
 
 
 def test_only_the_streamlit_pages_import_the_aggregator():
-    allowed = {"app/pages/model_evaluation.py", "app/pages/forecast.py"}
+    allowed = {"app/views/model_evaluation.py", "app/views/forecast.py"}
     assert set(importers()) <= allowed
     assert not [f for f in importers() if f.startswith("src/")]
 
@@ -237,4 +237,4 @@ def test_no_agent_tool_crew_flow_or_ml_code_mentions_the_aggregator(folder):
 
 
 def test_the_import_scan_really_sees_the_page_that_uses_the_aggregator():
-    assert "app/pages/model_evaluation.py" in importers()  # the scan is not vacuous
+    assert "app/views/model_evaluation.py" in importers()  # the scan is not vacuous

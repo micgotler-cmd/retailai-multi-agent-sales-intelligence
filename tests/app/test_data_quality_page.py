@@ -8,7 +8,7 @@ from pathlib import Path
 from app import tables
 from tests.app.test_streamlit_app import start, text
 
-PAGE = "pages/data_quality.py"
+PAGE = "views/data_quality.py"
 
 
 def read(run_dir: Path, name: str) -> dict:
