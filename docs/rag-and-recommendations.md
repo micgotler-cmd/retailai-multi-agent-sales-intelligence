@@ -2,6 +2,8 @@
 
 Optional, time-boxed enhancement (O-01, status Deferred until the MVP gate, D-16). Requirements: section 10 of [project-specification.md](project-specification.md). Agent role: [agents-and-tasks.md](agents-and-tasks.md). RAG is never a prerequisite for forecasting.
 
+Detailed implementation plan (**DRAFT, pending approval; deferred until the MVP gate**): [agent7-rag-implementation-plan.md](agent7-rag-implementation-plan.md).
+
 ## Scope
 
 Agent 7 reads a validated forecast summary and `insights.md`, retrieves business-policy excerpts, and writes one qualified recommendation for human review. It does not train models, modify data, activate promotions, claim causality, or invent policies, citations or numeric discounts. Timebox: about 4-6 hours for basic RAG plus a bounded allowance for wiring and tests.
