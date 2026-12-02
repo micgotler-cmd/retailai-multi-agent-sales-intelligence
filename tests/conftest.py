@@ -127,3 +127,11 @@ def write_synthetic_m5(raw_dir: Path, seed: int = 0) -> Path:
 def m5_raw_dir(tmp_path: Path) -> Path:
     """A directory with synthetic M5-shaped raw files."""
     return write_synthetic_m5(tmp_path / "raw")
+
+
+@pytest.fixture(scope="session")
+def crew2_golden(tmp_path_factory) -> Path:
+    """One complete run folder (Crew 1 and Crew 2 outputs), built once; tests copy it."""
+    from tests.crew2_run import build_run
+
+    return build_run(tmp_path_factory.mktemp("crew2-golden"))

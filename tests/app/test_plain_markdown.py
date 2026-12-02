@@ -94,3 +94,47 @@ def test_hostile_input_cannot_make_the_cleaner_slow(text):
     start_time = time.perf_counter()
     plain(text)
     assert time.perf_counter() - start_time < 1.0
+
+
+# --- markdown_section: the Limitations panel takes one section of the model card --------------------
+
+CARD = (
+    "# Card\n\n## Model\n- a\n\n## Limitations\n- one\n- two [F1]\n\n```\n## inside a fence\n```\n\n"
+    "- three\n\n## Ethical considerations\n- other\n"
+)
+
+
+def test_a_section_is_returned_up_to_the_next_heading():
+    section = common.markdown_section(CARD, "Limitations")
+    assert section.startswith("- one") and section.endswith("- three")
+    assert "Ethical" not in section and "- a" not in section and "inside a fence" in section
+
+
+@pytest.mark.parametrize("title", ["limitations", " Limitations ", "LIMITATIONS"])
+def test_the_title_match_ignores_case_and_spaces(title):
+    assert common.markdown_section(CARD, title) is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "no headings here",
+        "## Limitations\n",
+        "## Limitations\n\n\n## Next\nx",
+        "# Limitations\n- x",
+    ],
+)
+def test_a_missing_or_empty_section_is_none(text):
+    assert common.markdown_section(text, "Limitations") is None
+
+
+def test_a_heading_inside_a_code_fence_does_not_end_the_section():
+    text = "## Limitations\n- a\n```\n## Next\n```\n- b\n"
+    assert common.markdown_section(text, "Limitations") == "- a\n```\n## Next\n```\n- b"
+
+
+def test_a_section_still_has_to_go_through_plain_markdown():
+    text = "## Limitations\n- see [here](https://evil.example)\n"
+    assert "evil.example" in common.markdown_section(text, "Limitations")  # not cleaned by itself
+    assert "evil.example" not in common.plain_markdown(common.markdown_section(text, "Limitations"))

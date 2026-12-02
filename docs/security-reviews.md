@@ -73,3 +73,39 @@ Run `20261201-134501-fbe260`, both developers' approval beforehand; evidence [do
 | Findings | None. No change to the severity of any accepted risk |
 
 The temporary wrapper and its summary were deleted after the evidence was copied; the record above is what remains.
+
+## Forecasting pages: data access and the real-browser check (P-13 step 1, 2026-12-02)
+
+New code that touches data: `run_artifacts.py` (checked Crew 2 files), `src/repositories/run_series.py` (the narrow aggregator of D-27) and the Model Evaluation page. Review basis: D-27 and the approved plan; the pages were verified in a real Streamlit session in Chrome against the real run `20261201-134501-fbe260`, not only with `AppTest`.
+
+| Check | Result |
+|---|---|
+| `NEVER_READ` (`clean_data.csv`, `features.csv`, `model.joblib`) | Unchanged; `text()` and `report_text()` still refuse them (test) |
+| Aggregator | Reads only the given run's own `clean_data.csv`; refuses a symlink, a path outside the run folder, a forged run object, invalid product ids, windows over 120 days and windows with missing days; returns dates and sums only (tests, including run isolation: two runs with different data give each its own sums) |
+| Agents and LLMs | No `src/` module imports the aggregator, and no tools, agents, crews, Flow, ML or data module mentions it (tests); the pages are not reachable from any agent |
+| Model file | No `joblib` or `pickle` import and no `load(`, `open(` or file read anywhere in `app/` (test); a test also makes `joblib.load` and `pickle.load` raise and shows the page still renders |
+| Agent text | The report, the model card and the Limitations panel go through `plain_markdown` (hostile images, links, URLs and `<script>` tested); no `unsafe_allow_html` |
+| Forecast files | `predictions()` refuses an actual-sales column, another run's id, wrong columns, empty or duplicate rows, negative or non-finite values, bad dates, and a model or `model_version` that disagrees with `metrics.json` |
+| Metrics | `metrics()` refuses another schema major version (a numeric `2` is also refused), another run's file and any missing value the pages need, so no page fails on a missing key |
+
+### Findings from the real-browser session
+
+1. **Built-in chart toolbar (new, fixed in this PR; medium relevance to D-27).** Streamlit's interactive charts carry a toolbar with "Show data" (a table of the chart's values), "Download as PNG" and "Copy Vega-Lite spec". Opening "Show data" on the first version of the actual-versus-predicted chart displayed a table of the actual daily sums, exactly what D-27 excludes. `client.disableDataExport = true` (tried with a second server) does **not** remove the toolbar or the data view, and Streamlit's own documentation says the setting is not a data-protection control. **Fix:** the chart is drawn as a static picture (`charts.actual_vs_predicted` returns a matplotlib figure shown with `st.pyplot`); the browser receives an image, not a data set. Regression tests: the page has one image and five interactive charts, none of which carries a `Series` or `Units` field or the word "Actual"; reintroducing an interactive chart for actual sales fails a test (checked by breaking it on purpose). The charts of model scores keep the toolbar (they hold metrics only). A picture still shows the numbers, so this is not a data-protection guarantee either.
+2. **Deep links fail on a fresh server (pre-existing, not fixed here; needs a decision).** Opening a page's URL directly (for example `http://localhost:8503/insights`) before the app has been entered through its home page fails with `ModuleNotFoundError: No module named 'app'`, and the sidebar shows Streamlit's legacy page list. Cause: `app/pages/` next to the entry script makes Streamlit run that page script directly, skipping `streamlit_app.py`, which is the only place that puts the repository root on `sys.path`. It affects every page since P-13 steps 1 to 4 (shown on the existing Business Insights page) and was invisible to all automated tests, because `AppTest` always starts from the entry script. Verified fix on a throwaway copy: renaming the folder (for example `app/pages/` to `app/views/`) makes deep links work. Proposed as a small separate PR (all `pages/` paths in `streamlit_app.py`, the tests and the docs).
+3. **Cosmetic:** the window labels of the backtest chart were cut off; they are now "Window 1" to "Window 3" with the dates in the table and the tooltip.
+
+Not new: a Streamlit server keeps imported modules in memory (README note, #42), so the server was restarted before each browser check.
+
+### Manual verification checklist (for the developers)
+
+Start a fresh server (`uv run streamlit run app/streamlit_app.py --server.port 8503`), open `http://localhost:8503/` (enter through Home, see finding 2), select the run `20261201-134501-fbe260`.
+1. Sidebar: a "Forecasting" group with "Model Evaluation".
+2. Header: Ridge (alpha = 100.0), the model version, 20 products, a note that the selection is made by a fixed rule in code.
+3. KPIs: Ridge test MAE 1.3496, RMSE 2.2927, Seasonal Naive MAE 1.6536, improvement 18.4% (+0.3039).
+4. Limitations panel is open and says a person must review the reports.
+5. Backtest tab: banner "model comparison and tuning only"; three models in the table; windows labeled 1 to 3; an expander with 12 tuning candidates.
+6. Final test tab: banner "scored once"; only Ridge and Seasonal Naive; a line saying the refit model is not evaluated.
+7. By group and product: both models side by side; check the low group (Ridge worse on MAE, better on RMSE).
+8. Actual vs predicted: a picture (hover shows no toolbar, no "Show data"); change the Demand group and Products filters and see it redraw; clearing all products shows a message.
+9. Report and Model card tabs: a banner naming the source (agent or template); no links or images; no `report_source` text.
+10. Switch the run in the sidebar to the other two local runs (`20261201-094833-5d2878`, older metrics schema 2.0.0; `20261126-171701-c72df7`, the demo run, whose reports show the fallback banners): both render without an error. A run without any Crew 2 file gets a clear message instead of the page; no such run exists locally, it is covered by tests.

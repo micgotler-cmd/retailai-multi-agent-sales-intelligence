@@ -1,7 +1,8 @@
 """Turn the run's JSON reports into display rows for the pages (no computation).
 
 These functions only select and rename values that the deterministic tools
-already wrote; they never calculate statistics. They accept partly missing
+already wrote; they never calculate statistics (the one ratio, the improvement in
+percent, is the same as evaluation fact F15 and is tested against it). They accept partly missing
 fields, so an older or broken report shows what it has instead of failing.
 """
 
@@ -107,3 +108,167 @@ def field_rows(contract: dict) -> list[dict]:
         }
         for f in contract.get("fields") or []
     ]
+
+
+# --- Model Evaluation page (P-13): rows built from metrics.json, nothing is recomputed -----------
+# Backtest, final test and the future forecast are different things and are built by different
+# functions; no function here mixes two of them.
+
+MODEL_NAMES = {
+    "seasonal_naive": "Seasonal Naive",
+    "ridge": "Ridge",
+    "random_forest": "Random Forest",
+}
+BACKTEST_ORDER = ("seasonal_naive", "ridge", "random_forest")
+GROUPS = ("high", "medium", "low")
+
+
+def model_name(key: str) -> str:
+    """Display name of a model key (unknown keys are shown as they are)."""
+    return MODEL_NAMES.get(key, key)
+
+
+def hyperparameters(params: dict) -> str:
+    """`alpha = 100.0` style text for a hyperparameter dict."""
+    return ", ".join(f"{k} = {v}" for k, v in params.items()) or "none"
+
+
+def improvement(metrics: dict) -> dict:
+    """The selected model's final-test MAE against Seasonal Naive: both values, the difference
+    and the relative improvement in percent (positive means the model is better)."""
+    model = metrics["test"]["overall"]["mae"]
+    base = metrics["test"]["seasonal_naive"]["overall"]["mae"]
+    absolute = metrics["test"]["improvement_over_baseline_mae"]  # written by src/ml/train.py
+    return {
+        "model": model,
+        "baseline": base,
+        "absolute": absolute,
+        "percent": absolute / base * 100 if base else 0.0,  # the same ratio as evaluation fact F15
+    }
+
+
+def window_labels(metrics: dict) -> list[tuple[str, str]]:
+    """(window name, "first date to last date") of the three backtest windows, in order."""
+    windows = metrics["models"]["ridge"]["backtest"]["windows"]
+    return [(w["window"], f"{w['first_date']} to {w['last_date']}") for w in windows]
+
+
+def backtest_rows(metrics: dict) -> list[dict]:
+    """One row per model: mean MAE and RMSE over the three backtest windows, and the MAE of each."""
+    labels = dict(window_labels(metrics))
+    rows = []
+    for key in BACKTEST_ORDER:
+        backtest = metrics["models"][key]["backtest"]
+        row = {
+            "Model": model_name(key),
+            "Mean MAE": backtest["mean_overall"]["mae"],
+            "Mean RMSE": backtest["mean_overall"]["rmse"],
+        }
+        for window in backtest["windows"]:
+            row[f"MAE {labels[window['window']]}"] = window["overall"]["mae"]
+        rows.append(row)
+    return rows
+
+
+def backtest_window_rows(metrics: dict) -> list[dict]:
+    """Long form of the per-window MAE (for the grouped chart)."""
+    labels = dict(window_labels(metrics))
+    names = {name: f"Window {n}" for n, (name, _) in enumerate(window_labels(metrics), start=1)}
+    return [
+        {
+            "Model": model_name(key),
+            "Window": names[w["window"]],
+            "Dates": labels[w["window"]],
+            "MAE": w["overall"]["mae"],
+        }
+        for key in BACKTEST_ORDER
+        for w in metrics["models"][key]["backtest"]["windows"]
+    ]
+
+
+def candidate_rows(metrics: dict) -> list[dict]:
+    """Every tuning candidate with its mean backtest scores, best first (backtest only)."""
+    rows = [
+        {
+            "Model": model_name(c["model"]),
+            "Hyperparameters": hyperparameters(c["hyperparameters"]),
+            "Mean MAE": c["mean_overall"]["mae"],
+            "Mean RMSE": c["mean_overall"]["rmse"],
+        }
+        for c in metrics["backtest_candidates"]
+    ]
+    return sorted(rows, key=lambda r: (r["Mean MAE"], r["Model"], r["Hyperparameters"]))
+
+
+def test_rows(metrics: dict) -> list[dict]:
+    """The final test: the selected model and Seasonal Naive only (no other model was scored)."""
+    selected = metrics["selected_model"]
+    return [
+        {
+            "Model": model_name(selected),
+            "MAE": metrics["test"]["overall"]["mae"],
+            "RMSE": metrics["test"]["overall"]["rmse"],
+        },
+        {
+            "Model": model_name("seasonal_naive"),
+            "MAE": metrics["test"]["seasonal_naive"]["overall"]["mae"],
+            "RMSE": metrics["test"]["seasonal_naive"]["overall"]["rmse"],
+        },
+    ]
+
+
+def group_rows(metrics: dict) -> list[dict]:
+    """Final-test scores per demand group, the selected model next to Seasonal Naive."""
+    model, base = model_name(metrics["selected_model"]), model_name("seasonal_naive")
+    rows = []
+    for group in GROUPS:
+        ours = metrics["test"]["per_demand_group"].get(group)
+        theirs = metrics["test"]["seasonal_naive"]["per_demand_group"].get(group)
+        if ours is None or theirs is None:
+            continue
+        rows.append(
+            {
+                "Demand group": group,
+                "Products": ours["n_items"],
+                f"{model} MAE": ours["mae"],
+                f"{base} MAE": theirs["mae"],
+                f"{model} RMSE": ours["rmse"],
+                f"{base} RMSE": theirs["rmse"],
+            }
+        )
+    return rows
+
+
+def group_chart_rows(metrics: dict) -> list[dict]:
+    """Long form of the MAE per demand group for the chart."""
+    model, base = model_name(metrics["selected_model"]), model_name("seasonal_naive")
+    rows = []
+    for row in group_rows(metrics):
+        for name in (model, base):
+            rows.append(
+                {"Demand group": row["Demand group"], "Model": name, "MAE": row[f"{name} MAE"]}
+            )
+    return rows
+
+
+def item_rows(metrics: dict) -> list[dict]:
+    """Final-test scores per product, the selected model next to Seasonal Naive."""
+    model, base = model_name(metrics["selected_model"]), model_name("seasonal_naive")
+    baseline_items = metrics["test"]["seasonal_naive"]["per_item"]
+    return [
+        {
+            "Product": item,
+            "Demand group": ours["demand_group"],
+            f"{model} MAE": ours["mae"],
+            f"{base} MAE": baseline_items[item]["mae"],
+            f"{model} RMSE": ours["rmse"],
+            f"{base} RMSE": baseline_items[item]["rmse"],
+        }
+        for item, ours in sorted(metrics["test"]["per_item"].items())
+        if item in baseline_items
+    ]
+
+
+def item_groups(metrics: dict) -> dict[str, str]:
+    """Product id to demand group, from the final-test scores (the filters of the pages)."""
+    return {item: v["demand_group"] for item, v in metrics["test"]["per_item"].items()}
