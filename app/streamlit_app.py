@@ -5,7 +5,7 @@ Start it from the repository root:
 
 The pages only read the outputs of finished runs in artifacts/runs/; nothing
 here starts a run or calls an LLM (a run button comes with the Flow, P-10).
-Dev B's forecasting pages are added to PAGES under "Forecasting".
+The forecasting pages (Dev B) are in PAGES under "Forecasting".
 """
 
 from __future__ import annotations
@@ -30,6 +30,11 @@ PAGES = {
         st.Page("pages/data_quality.py", title="Data Quality", icon=":material/fact_check:"),
         st.Page("pages/eda.py", title="Exploratory Data Analysis", icon=":material/bar_chart:"),
         st.Page("pages/insights.py", title="Business Insights", icon=":material/lightbulb:"),
+    ],
+    "Forecasting": [
+        st.Page(
+            "pages/model_evaluation.py", title="Model Evaluation", icon=":material/monitoring:"
+        ),
     ],
 }
 

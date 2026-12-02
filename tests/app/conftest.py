@@ -46,3 +46,16 @@ def tool_run(m5_raw_dir: Path, tmp_path: Path, monkeypatch) -> Path:
     (run_dir / ra.REPORT_FILE).write_text(json.dumps(report), encoding="utf-8")
     monkeypatch.setenv(common.RUNS_DIR_ENV, str(runs))
     return run_dir
+
+
+CREW2_RUN = "20261201-120000-eval01"
+
+
+@pytest.fixture
+def crew2_run(crew2_golden: Path, tmp_path: Path, monkeypatch) -> Path:
+    """A private copy of a complete run (Crew 1 and Crew 2 outputs); the app reads its folder."""
+    runs = tmp_path / "crew2-runs"
+    run_dir = runs / crew2_golden.name
+    shutil.copytree(crew2_golden, run_dir)
+    monkeypatch.setenv(common.RUNS_DIR_ENV, str(runs))
+    return run_dir

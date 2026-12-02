@@ -14,10 +14,13 @@ its file names match the Crew 1 runner's.
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+
+import pandas as pd
 
 DEFAULT_RUNS_DIR = Path("artifacts/runs")
 REPORT_FILE = "crew1_report.json"
@@ -48,6 +51,29 @@ CREW2_FILES = (  # the Crew 2 outputs a run must have (forecasts hold prediction
 # Row-level data and the binary model: presence only (T-04). The screens never open them.
 NEVER_READ = frozenset({"clean_data.csv", "features.csv", "model.joblib"})
 FALLBACK_MARKER = "<!-- insights_source: template -->"  # written by the Crew 1 runner
+# --- Crew 2 outputs (P-13) ------------------------------------------------------------------------
+# Names and column lists are repeated here so this module stays free of ML and CrewAI imports; a
+# test checks that they match `src.ml.train` and `src.ml.reports`.
+METRICS_FILE = "metrics.json"
+SUPPORTED_METRICS_MAJOR = "2"  # metrics.json schema 2.x (2.1.0 adds the evidence block)
+VARIANTS = ("ridge", "random_forest")
+BASELINE = "seasonal_naive"
+PREDICTION_FILES = {"test": "test_forecast.csv", "future": "forecast.csv"}
+PREDICTION_COLUMNS = {
+    "test": ["run_id", "store_id", "item_id", "forecast_date", "model", "predicted_units"],
+    "future": [
+        "run_id",
+        "store_id",
+        "item_id",
+        "forecast_date",
+        "model",
+        "predicted_units",
+        "model_version",
+    ],
+}
+REPORT_AGENT_MARKER = "<!-- report_source: agent -->"
+REPORT_FALLBACK_MARKER = "<!-- report_source: template -->"
+ACTUAL_SALES_NAMES = frozenset({"units_sold", "sales", "target", "y", "y_true"})
 RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z")  # \Z: `$` would accept a trailing newline
 RUN_ID_TIME = re.compile(r"^(\d{8}-\d{6})-")
 
@@ -122,6 +148,70 @@ class RunArtifacts:
             self.errors[name] = f"cannot be read ({type(exc).__name__})"
             return None
 
+    def has(self, name: str) -> bool:
+        """Whether a file exists in the run folder (it is not opened)."""
+        return (self.path / name).is_file()
+
+    def metrics(self) -> tuple[dict | None, list[str]]:
+        """metrics.json of THIS run in a supported schema, or (None, the reasons it is unusable).
+
+        Checks the schema major version, the run id and that every value the pages read is there,
+        so a page never fails on a missing key.
+        """
+        if not self.has(METRICS_FILE):
+            return None, [f"{METRICS_FILE} is missing"]
+        data = self.json(METRICS_FILE)
+        if data is None:
+            return None, [f"{METRICS_FILE} {self.errors.get(METRICS_FILE, 'cannot be read')}"]
+        problems = _metrics_problems(data, self.run_id)
+        return (None, problems) if problems else (data, [])
+
+    def predictions(
+        self, kind: str, metrics: dict | None = None
+    ) -> tuple[pd.DataFrame | None, list[str]]:
+        """test_forecast.csv ("test") or forecast.csv ("future") as a checked table.
+
+        Predictions only (T-04, T-22): a file with an actual-sales column, another run's id, a
+        wrong column set, duplicates, non-finite or negative predictions or bad dates is refused
+        with the reasons. With `metrics`, the model (and for the future forecast the model
+        version) must be the ones metrics.json records. `forecast_date` is returned as dates.
+        """
+        if kind not in PREDICTION_FILES:
+            raise ValueError(f"kind must be one of {sorted(PREDICTION_FILES)}")
+        name = PREDICTION_FILES[kind]
+        path = self.path / name
+        if not path.is_file():
+            return None, [f"{name} is missing"]
+        try:
+            table = pd.read_csv(
+                path, keep_default_na=False, na_values=[""], dtype={"forecast_date": str}
+            )
+        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            return None, [f"{name} cannot be read ({type(exc).__name__})"]
+        problems = _prediction_problems(table, kind, self.run_id, metrics)
+        if problems:
+            return None, [f"{name}: {p}" for p in problems]
+        table["forecast_date"] = pd.to_datetime(table["forecast_date"], format="%Y-%m-%d")
+        return table, []
+
+    def report_text(self, name: str) -> tuple[str | None, str | None]:
+        """A report text without its internal source marker, and its source.
+
+        The source is "agent" (the Model Evaluator's narrative passed the check), "template"
+        (the deterministic fallback) or None (no marker). Agent-written text inside must be
+        shown only through `app.common.plain_markdown`.
+        """
+        text = self.text(name)
+        if text is None:
+            return None, None
+        for marker, source in (
+            (REPORT_AGENT_MARKER, "agent"),
+            (REPORT_FALLBACK_MARKER, "template"),
+        ):
+            if text.startswith(marker):
+                return text[len(marker) :].lstrip("\n"), source
+        return text, None
+
     def file_path(self, name: str) -> Path | None:
         """Path of an output for a download link, or None if it is missing."""
         path = self.path / name
@@ -136,6 +226,93 @@ class RunArtifacts:
         if fallback:
             text = text[len(FALLBACK_MARKER) :].lstrip("\n")
         return text, fallback
+
+
+def _number(value) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _metrics_problems(data: dict, run_id: str) -> list[str]:
+    """Why a metrics.json cannot be shown (empty if the pages can read all they need)."""
+    version = data.get("schema_version")
+    if not isinstance(version, str) or version.split(".")[0] != SUPPORTED_METRICS_MAJOR:
+        return [
+            f"metrics.json has schema version {version!r}; this app reads {SUPPORTED_METRICS_MAJOR}.x"
+        ]
+    if data.get("run_id") != run_id:
+        return [f"metrics.json belongs to run {data.get('run_id')!r}, not {run_id!r}"]
+    try:
+        selected = data["selected_model"]
+        if selected not in VARIANTS:
+            return [f"selected_model {selected!r} is not a known model"]
+        test = data["test"]
+        scores = [test["overall"], test[BASELINE]["overall"]]
+        for model in (*VARIANTS, BASELINE):
+            backtest = data["models"][model]["backtest"]
+            scores.append(backtest["mean_overall"])
+            scores += [w["overall"] for w in backtest["windows"]]
+        scores += [c["mean_overall"] for c in data["backtest_candidates"]]
+        for block in (test, test[BASELINE]):
+            for key in ("per_item", "per_demand_group"):
+                scores += [v for v in block[key].values()]
+        if not all(_number(s["mae"]) and _number(s["rmse"]) for s in scores):
+            return ["metrics.json holds a non-numeric or non-finite score"]
+        if not all(isinstance(v.get("demand_group"), str) for v in test["per_item"].values()):
+            return ["metrics.json has an item without a demand group"]
+        refit = data["refit"]
+        if not (_number(refit["fitted_through_day"]) and isinstance(refit["model_version"], str)):
+            return ["metrics.json has an incomplete refit block"]
+        if not isinstance(data["selection"]["selected_hyperparameters"], dict):
+            return ["metrics.json has no selected hyperparameters"]
+        if not _number(test["fitted_through_day"]) or not isinstance(test["first_date"], str):
+            return ["metrics.json has an incomplete test block"]
+    except (KeyError, TypeError, AttributeError, IndexError):
+        return ["metrics.json is missing values this app needs"]
+    return []
+
+
+def _prediction_problems(
+    table: pd.DataFrame, kind: str, run_id: str, metrics: dict | None
+) -> list[str]:
+    forbidden = [
+        c
+        for c in table.columns
+        if "actual" in str(c).lower() or str(c).lower() in ACTUAL_SALES_NAMES
+    ]
+    if forbidden:
+        return [f"holds actual-sales column(s) {forbidden}; forecast files hold predictions only"]
+    wanted = PREDICTION_COLUMNS[kind]
+    if list(table.columns) != wanted:
+        return [f"columns differ from the interface {wanted}"]
+    if table.empty:
+        return ["has no rows"]
+    problems = []
+    for column in ["run_id", "store_id", "model"] + (["model_version"] if kind == "future" else []):
+        if table[column].isna().any() or table[column].astype(str).str.strip().eq("").any():
+            problems.append(f"column {column} has empty values")
+        elif table[column].nunique() != 1:
+            problems.append(f"column {column} must hold one value")
+    if not problems and str(table["run_id"].iloc[0]) != run_id:
+        return [f"belongs to run {table['run_id'].iloc[0]}, not run {run_id}"]
+    values = pd.to_numeric(table["predicted_units"], errors="coerce")
+    if values.isna().any() or not values.map(math.isfinite).all():
+        problems.append("has missing or non-finite predictions")
+    elif (values < 0).any():
+        problems.append("has negative predictions")
+    dates = pd.to_datetime(table["forecast_date"], format="%Y-%m-%d", errors="coerce")
+    if dates.isna().any():
+        problems.append("has invalid dates")
+    if table.duplicated(subset=["item_id", "forecast_date"]).any():
+        problems.append("has duplicate item-days")
+    if metrics is not None and not problems:
+        if str(table["model"].iloc[0]) != metrics["selected_model"]:
+            problems.append("the model differs from the selected model in metrics.json")
+        if (
+            kind == "future"
+            and str(table["model_version"].iloc[0]) != metrics["refit"]["model_version"]
+        ):
+            problems.append("model_version differs from metrics.json")
+    return problems
 
 
 def _run_dir(runs_dir: Path, run_id: str) -> Path:

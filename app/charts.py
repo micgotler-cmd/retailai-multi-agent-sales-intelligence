@@ -141,3 +141,125 @@ def event_bars(rows: list[dict], theme: str | None = None) -> alt.Chart:
     ).encode(text="label:N")
     zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(opacity=0.5).encode(x="x:Q")
     return (bars + labels + zero).properties(height=max(90, 36 * len(df)))
+
+
+# --- Model Evaluation page (P-13) ------------------------------------------------------------------
+# The same palette; the selected model and Seasonal Naive keep their colors on every chart, and a
+# neutral grey is used for the third model of the backtest.
+
+NEUTRAL = {"light": "#7a828e", "dark": "#9aa3af"}
+
+
+def _model_scale(models: list[str], selected: str | None, theme: str | None) -> alt.Scale:
+    colors = _colors(theme)
+    grey = NEUTRAL["dark" if theme == "dark" else "light"]
+    palette = {"Seasonal Naive": colors["second"]}
+    if selected:
+        palette[selected] = colors["series"]
+    return alt.Scale(domain=models, range=[palette.get(m, grey) for m in models])
+
+
+def metric_bars(
+    rows: list[dict], value: str, selected: str | None = None, theme: str | None = None
+) -> alt.Chart:
+    """One bar per model for a score column (`value`, for example "Mean MAE")."""
+    df = pd.DataFrame(rows)
+    models = list(df["Model"])
+    return (
+        alt.Chart(df)
+        .mark_bar(size=34, **BAR)
+        .encode(
+            x=alt.X("Model:N", sort=models, title=None, axis=alt.Axis(labelAngle=0)),
+            y=alt.Y(f"{value}:Q", axis=_axis(f"{value} (units per item-day)")),
+            color=alt.Color("Model:N", scale=_model_scale(models, selected, theme), legend=None),
+            tooltip=[alt.Tooltip("Model:N"), alt.Tooltip(f"{value}:Q", format=".4f")],
+        )
+        .properties(height=240)
+    )
+
+
+def grouped_bars(
+    rows: list[dict],
+    category: str,
+    value: str,
+    selected: str | None = None,
+    theme: str | None = None,
+    extra: tuple[str, ...] = (),
+) -> alt.Chart:
+    """Bars of `value` per `category`, one bar per model next to each other; `extra` columns are
+    added to the tooltip (for example the dates behind a short window label)."""
+    df = pd.DataFrame(rows)
+    models = list(dict.fromkeys(df["Model"]))
+    order = list(dict.fromkeys(df[category]))
+    return (
+        alt.Chart(df)
+        .mark_bar(**BAR)
+        .encode(
+            x=alt.X(f"{category}:N", sort=order, title=None, axis=alt.Axis(labelAngle=0)),
+            xOffset=alt.XOffset("Model:N", sort=models),
+            y=alt.Y(f"{value}:Q", axis=_axis(f"{value} (units per item-day)")),
+            color=alt.Color(
+                "Model:N",
+                sort=models,
+                scale=_model_scale(models, selected, theme),
+                legend=alt.Legend(title=None, orient="top"),
+            ),
+            tooltip=[
+                alt.Tooltip(f"{category}:N"),
+                *[alt.Tooltip(f"{name}:N") for name in extra],
+                alt.Tooltip("Model:N"),
+                alt.Tooltip(f"{value}:Q", format=".4f"),
+            ],
+        )
+        .properties(height=260)
+    )
+
+
+TEXT = {"light": "#31333f", "dark": "#fafafa"}
+
+
+def actual_vs_predicted(df: pd.DataFrame, theme: str | None = None):
+    """A static picture of two lines over the test window: actual daily sales and the model's
+    predictions, both the SUM over the chosen products (columns `date`, `Series`, `Units`).
+
+    It is an image on purpose (D-27): Streamlit's interactive charts carry a toolbar with "Show
+    data" (a table of the values), a PNG download and "Copy Vega-Lite spec", and ship the values
+    to the browser. A picture offers none of that, so actual sales are never shown as a table or a
+    download. It is still a picture of the numbers, so this is not a data-protection guarantee.
+    Returns a matplotlib Figure (no global pyplot state); the caller shows it and discards it.
+    """
+    from matplotlib.dates import DateFormatter
+    from matplotlib.figure import Figure
+
+    colors = _colors(theme)
+    ink = TEXT["dark" if theme == "dark" else "light"]
+    fig = Figure(figsize=(10, 3.6), dpi=140, facecolor="none")
+    ax = fig.subplots()
+    ax.set_facecolor("none")
+    styles = {
+        "Actual": {"color": colors["series"], "linestyle": "-"},
+        "Predicted": {"color": colors["second"], "linestyle": (0, (5, 3))},
+    }
+    for name, style in styles.items():
+        part = df[df["Series"] == name].sort_values("date")
+        ax.plot(
+            part["date"],
+            part["Units"],
+            marker="o",
+            markersize=3.5,
+            linewidth=2,
+            label=name,
+            **style,
+        )
+    ax.set_ylabel("Units per day (sum over the chosen products)", color=ink, fontsize=9)
+    ax.xaxis.set_major_formatter(DateFormatter("%d %b"))
+    ax.tick_params(colors=ink, labelsize=8, length=0)
+    ax.grid(axis="y", alpha=0.25)
+    for side in ("top", "right", "left", "bottom"):
+        ax.spines[side].set_visible(False)
+    ax.set_ylim(bottom=0)
+    ax.legend(
+        frameon=False, ncols=2, loc="upper center", bbox_to_anchor=(0.5, 1.14), labelcolor=ink
+    )
+    fig.tight_layout()
+    return fig

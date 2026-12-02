@@ -94,3 +94,24 @@ def plain_markdown(text: str) -> str:
         part = _AUTOLINK.sub(LINK_REMOVED, part)
         parts[i] = _BARE_URL.sub(LINK_REMOVED, part)
     return "".join(parts)
+
+
+def markdown_section(text: str, title: str) -> str | None:
+    """The body of the `## <title>` section of a Markdown text (up to the next `##` heading), or
+    None if there is none or it is empty. Headings inside code fences are ignored. The result is
+    still agent-influenced text: show it only through `plain_markdown`."""
+    wanted = title.strip().lower()
+    body: list[str] = []
+    found = in_fence = False
+    for line in text.split("\n"):
+        is_fence = line.lstrip().startswith("```")
+        if not in_fence and not is_fence and line.startswith("## "):
+            if found:
+                break
+            found = line[3:].strip().lower() == wanted
+            continue
+        if is_fence:
+            in_fence = not in_fence
+        if found:
+            body.append(line)
+    return "\n".join(body).strip() or None
