@@ -1,0 +1,302 @@
+{
+  "record": "First real run of the whole Flow (ingestion, Crew 1, Gate 1, Crew 2, Gate 2)",
+  "run_id": "20261201-134501-fbe260",
+  "date": "2026-12-01",
+  "approval": "both developers, given before the run (plan, caps and the network-audit wrapper)",
+  "code": {
+    "commit": "dca79296625624d1fbc11ee59a51fea2385917f0",
+    "uncommitted_changes": false
+  },
+  "model": "gpt-4.1-mini",
+  "command": "PYTHONPATH=. LLM_MAX_CALLS_PER_RUN=40 LLM_MAX_TOKENS_PER_RUN=150000 uv run python artifacts/real-run/net_audit.py src.flows.retailai_flow  (the wrapper is kept as net_audit.py.txt; a first launch failed on an import path before any LLM call and created no run folder)",
+  "result": {
+    "status": "COMPLETED_WITH_WARNINGS",
+    "failed_stage": null,
+    "errors": [],
+    "warnings": [
+      "crew1: the template insights replaced the agent's (the citation check rejected all 3 attempts (5 problems in the last one))"
+    ],
+    "transitions": [
+      "INGESTED",
+      "ANALYST_DONE",
+      "CONTRACT_OK",
+      "SCIENTIST_DONE",
+      "FORECAST_OK",
+      "COMPLETED_WITH_WARNINGS"
+    ]
+  },
+  "timing_seconds": {
+    "total": 162,
+    "ingestion": 3,
+    "crew1_and_gate1": 90,
+    "crew2_and_gate2": 69
+  },
+  "gates": {
+    "ingestion": {
+      "status": "pass",
+      "checks": 11,
+      "failed": []
+    },
+    "gate1": {
+      "status": "pass",
+      "checks": 7,
+      "failed": []
+    },
+    "gate2": {
+      "status": "pass",
+      "checks": 14,
+      "failed": []
+    }
+  },
+  "llm_budget": {
+    "max_calls": 40,
+    "max_tokens": 150000,
+    "calls_used": 17,
+    "tokens_used": 57824,
+    "calls_remaining": 23,
+    "tokens_remaining": 92176,
+    "by_stage": {
+      "crew1": {
+        "calls": 9,
+        "tokens": 44483
+      },
+      "crew2": {
+        "calls": 8,
+        "tokens": 13341
+      }
+    },
+    "refusals": [],
+    "crew2_caps_received": {
+      "max_calls": 31,
+      "max_tokens": 105517
+    },
+    "within_caps": true
+  },
+  "reproducibility_vs_earlier_real_run": {
+    "earlier_run": "20261201-094833-5d2878",
+    "identical_bytes": {
+      "clean_data.csv": true,
+      "features.csv": true,
+      "cleaning_log.json": true,
+      "quality_report.json": true,
+      "dataset_contract.json": true
+    },
+    "metrics_identical_excluding_run_id_schema_and_evidence": true,
+    "forecasts_identical_excluding_run_id_and_model_version": {
+      "test_forecast.csv": true,
+      "forecast.csv": true
+    },
+    "selected_model": "ridge",
+    "test_mae": 1.349639,
+    "test_rmse": 2.29274,
+    "note": "deterministic artifacts only; the LLM-written narrative is not part of this comparison"
+  },
+  "network": {
+    "method": "Python audit hook in a wrapper (all threads); hostnames and ports only, never content",
+    "lookups": {
+      "api.openai.com:443": 2
+    },
+    "connects": {
+      "172.66.0.243:443": 2
+    },
+    "only_api_openai_com": true,
+    "connected_address_belongs_to_api_openai_com": true,
+    "address_check": "api.openai.com resolved to 2 addresses after the run and the connected address was one of them"
+  },
+  "scans": {
+    "files_scanned": 27,
+    "scope": "the run folder, the console output and the network summary",
+    "api_key": 0,
+    "key_shaped_strings": 0,
+    "absolute_paths_or_user_name": 0,
+    "crewai_output_store": {
+      "rows": 3,
+      "api_key": false,
+      "key_shaped": false,
+      "absolute_path": false,
+      "clean_data_rows": 0
+    }
+  },
+  "agent3_insights": {
+    "final": "template",
+    "fallback_reason": "the citation check rejected all 3 attempts (5 problems in the last one)",
+    "attempts": [
+      {
+        "attempt": 1,
+        "saved": false,
+        "problems": 22,
+        "by_type": {
+          "same-unit facts grouped under one citation": 17,
+          "number without a fact citation": 5
+        }
+      },
+      {
+        "attempt": 2,
+        "saved": false,
+        "problems": 10,
+        "by_type": {
+          "same-unit facts grouped under one citation": 5,
+          "number without a fact citation": 5
+        }
+      },
+      {
+        "attempt": 3,
+        "saved": false,
+        "problems": 5,
+        "by_type": {
+          "cited fact id does not match the value written (agent computed a value)": 4,
+          "number without a fact citation": 1
+        }
+      }
+    ],
+    "last_attempt_problem_texts": [
+      "'29.0%' in '- For FOODS, the difference is 29.0% [F51]' is not the value of a cited fact (cited values: '2.63' [F51]); copy the display value exactly, including any minus sign and %",
+      "'4.6%' in '- For HOBBIES, the difference is 4.6% [F54]' is not the value of a cited fact (cited values: '0.29' [F54]); copy the display value exactly, including any minus sign and %",
+      "'6.1%' in '- For HOUSEHOLD, the difference is 6.1% [F57]' is not the value of a cited fact (cited values: '1.42' [F57]); copy the display value exactly, including any minus sign and %",
+      "'2.3%' in '- Event days show a small difference of 2.3% [F60]' is not the value of a cited fact (cited values: '1.87' [F60]); copy the display value exactly, including any minus sign and %",
+      "'25th' is a number without a fact citation: write a fact's display value followed by its id, for example '2.31 [F39]' or '... 2.23 units per item per day and 74.2% of units [F09, F11]', or remove it"
+    ],
+    "assessment": "Four of the five problems in attempt 3 are genuine (the agent wrote percentages that are not the cited fact's value, so it computed values itself). The fifth, '25th', is possibly a false rejection: the checker treats an ordinal as a number that needs a citation. The sentence it came from is not recorded (rejected texts are not saved), so this cannot be confirmed; it was probably the 25 December closure day. The checker is not changed here.",
+    "history_of_real_runs": "Run 1 and run 2 (2026-11-23) fell back to the template because of checker defects, fixed in #19 and #20. Run 3 (2026-11-24) saved the agent's own text on attempt 3 of 3. This run (2026-12-01) fell back after 3 attempts. After the fixes: 1 of 2 real runs passed, and both needed all three attempts."
+  },
+  "agent6_evaluation": {
+    "final": "agent",
+    "attempts": [
+      {
+        "attempt": 1,
+        "saved": false,
+        "problems": 4,
+        "by_type": {
+          "wrong model named before a value": 4
+        }
+      },
+      {
+        "attempt": 2,
+        "saved": true,
+        "problems": 0,
+        "by_type": {}
+      }
+    ],
+    "wording_rule_words_found": {
+      "evaluation_report.md": {
+        "guarantee": 1
+      },
+      "model_card.md": {
+        "guarantee": 1
+      }
+    },
+    "note": "the only 'guarantee' is the Limitations sentence written by Python; none of the words the revised wording rules forbid appear in the agent's text"
+  },
+  "crew_calls": {
+    "crew1": {
+      "calls": 9,
+      "tokens": 44483,
+      "agent_insights_attempts": 3
+    },
+    "crew2": {
+      "calls": 8,
+      "tokens": 13341,
+      "narrative_attempts": 2,
+      "tool_failures": 0
+    }
+  },
+  "run_folder_file_digests": {
+    "clean_data.csv": {
+      "sha256": "1aa50dce7f60db97b662f34a92d23bd31217599340d603849fac104aea3ebf5a",
+      "bytes": 2182018
+    },
+    "cleaning_log.json": {
+      "sha256": "b32228ed0a40c152e18aae43ae8d43c3cad05e3d63261e702967f1a1f04e94bf",
+      "bytes": 2288
+    },
+    "contract_check.json": {
+      "sha256": "7670a499fb269d54335e3960d849683cf95fd529774a34dd6abafa28782b281d",
+      "bytes": 1139
+    },
+    "contract_recheck.json": {
+      "sha256": "7670a499fb269d54335e3960d849683cf95fd529774a34dd6abafa28782b281d",
+      "bytes": 1139
+    },
+    "crew1_report.json": {
+      "sha256": "4fd6b1e85274eb99b9f6881a9a3875f4d0c23dd3d17b8396639e4173073bc878",
+      "bytes": 6111
+    },
+    "crew2_report.json": {
+      "sha256": "cc1da0d729bd51d0faaca23de2cfd8bd6c441eddcc756fdf727c46d8519fa36e",
+      "bytes": 3338
+    },
+    "dataset_contract.json": {
+      "sha256": "6450a9723a89971cf5cf0c60285ac8d0e22f8754903f7389746e492491f63ade",
+      "bytes": 7652
+    },
+    "eda_report.html": {
+      "sha256": "395ab670c52316ff65e0cd52cd7e067652c3b3dec6b8ed666bacdde435104a7a",
+      "bytes": 281067
+    },
+    "eda_summary.json": {
+      "sha256": "6edebf334461c8d6cf28ed3258baaa9760361a1a711cccff34ae96fc1f38d655",
+      "bytes": 37348
+    },
+    "evaluation_attempts.json": {
+      "sha256": "76398a04fe4c4093504c123525d0ea63018bafea3f279767d46db1529d55fd74",
+      "bytes": 707
+    },
+    "evaluation_facts.json": {
+      "sha256": "e53b872572db46da8205b081dfe006c0c5a9a0e2d54b7f76de1e50c0334f8d5a",
+      "bytes": 6745
+    },
+    "evaluation_report.md": {
+      "sha256": "ad97c1418a9dc7101fd36db730f53d2c87bc805703ce95b789ce82b10fb1a067",
+      "bytes": 7481
+    },
+    "features.csv": {
+      "sha256": "c84c95b1a67321e4449f86a75205ce2ea484cb95e61d02f7aabcbacb8759a6d3",
+      "bytes": 4358864
+    },
+    "flow_report.json": {
+      "sha256": "99f230f13f34d727c23b12d29bbdbc66466f6dac1a2b606dd21ddf28d7bf6e7d",
+      "bytes": 9368
+    },
+    "forecast.csv": {
+      "sha256": "edbf6d1f10fac9219cb24d6a0119966efe100cbe43e8cd07ed1fd5ada54016e7",
+      "bytes": 62712
+    },
+    "insights.md": {
+      "sha256": "96eb7742d49b944ee77953cfa0f953dff0c66f5b432cf983ef9f870aa4bf4751",
+      "bytes": 3266
+    },
+    "insights_attempts.json": {
+      "sha256": "bb2729eda71f4daac1f032b6bab6d515484ac2d6f98d0d7cd5616d640573b586",
+      "bytes": 7512
+    },
+    "insights_template.md": {
+      "sha256": "5db12de539769ba4299452e0d062253045839bae8228612e396f507127875545",
+      "bytes": 2955
+    },
+    "metrics.json": {
+      "sha256": "201b927177172bc8900fb90437b0daacbefa1e41dc4d362a607ece2c170524a7",
+      "bytes": 73512
+    },
+    "model.joblib": {
+      "sha256": "5642e4f985ad73d344fcc03c48371957cbf0d0c270ff514f9ba44b65748f0b33",
+      "bytes": 2293835
+    },
+    "model_card.md": {
+      "sha256": "c1e948dbea336558f897c6a5df90edd66bb4470ef540cc2e86dad09929f8c140",
+      "bytes": 3929
+    },
+    "quality_report.json": {
+      "sha256": "90bced2c66f2338b174e2f8f303d3f16e8b128813954636cb96e6abb2081f058",
+      "bytes": 5819
+    },
+    "run_manifest.json": {
+      "sha256": "c7177b480ce94125fd1f38268ec6cca435b5a4a26d9e5897c4f38a3f3a3e80e5",
+      "bytes": 3160
+    },
+    "test_forecast.csv": {
+      "sha256": "53dd3fb758f8c6c90d2f1a61f0e75de99f0c66bc9bebed5b067fac3c755b5900",
+      "bytes": 43182
+    }
+  },
+  "digest_note": "the run folder is local and git-ignored; these digests tie this record to its files. flow.log is not listed (it grows with every line of the run and was reviewed, not frozen)"
+}

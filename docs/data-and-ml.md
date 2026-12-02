@@ -113,7 +113,14 @@ Real data highlights (training period): 1.82 units per item per day overall; hig
 
 ## Forecast target (D-03)
 
-Daily `units_sold` for the next 28 days, per `item_id` x `store_id`.
+Daily `units_sold` for the next 28 days, per `item_id` x `store_id`. Two separate forecasts are produced (T-22, Approved 2026-11-26):
+
+| Forecast | Days | Origin | Purpose | File |
+|---|---|---|---|---|
+| Test forecast | d_1914 to d_1941 (2016-04-25 to 2016-05-22) | d_1913 | Final evaluation only; actuals are known | `test_forecast.csv` |
+| Future forecast | d_1942 to d_1969 (2016-05-23 to 2016-06-19) | d_1941 | Streamlit dashboard and Agent 7; no actuals exist | `forecast.csv` |
+
+Evaluation metrics go to `metrics.json`. After the test evaluation, the selected model type is refitted on all history through d_1941 with the same hyperparameters to produce the future forecast (T-16); the test metrics stay unchanged. Calendar features for the future days come from `calendar.csv`, which runs to d_1969, so no new data file is needed. Events in that window are Memorial Day, the NBA Finals start and end, and Ramadan starts; there is no 25 December, so `store_closed` is 0.
 
 ## Cleaning (T-13, Approved)
 
@@ -145,7 +152,19 @@ Approved 2026-11-23 (T-09). Source file: `sales_train_evaluation.csv` (d_1 to d_
 
 - Chronological splitting only; no random shuffling.
 - The test period is excluded from model selection, hyperparameter tuning, product selection and feature engineering decisions. It is used once, for the final evaluation.
-- Models are compared and tuned on the validation window. After model selection, retraining on train plus validation is permitted before the final test evaluation; whether we do it is recorded under T-16.
+- Models are compared and tuned on rolling-origin backtest windows (below), not on the test window. After model selection, the test-forecast model is fitted on train plus validation (d_1 to d_1913), see T-16.
+
+### Rolling-origin backtest (T-23, Approved)
+
+For model comparison and hyperparameter tuning only. Three chronological, non-overlapping windows, each a 28-day forecast from its own origin (the last observed day):
+
+| Window | Origin | Forecast days | Dates | Fit on |
+|---|---|---|---|---|
+| 1 | d_1829 (2016-01-31) | d_1830 to d_1857 | 2016-02-01 to 2016-02-28 | d_1 to d_1829 |
+| 2 | d_1857 (2016-02-28) | d_1858 to d_1885 | 2016-02-29 to 2016-03-27 | d_1 to d_1857 |
+| 3 | d_1885 (2016-03-27) | d_1886 to d_1913 | 2016-03-28 to 2016-04-24 | d_1 to d_1885 |
+
+Window 3 is the validation window of T-09. At every origin, preprocessing, feature generation and fitting use only data up to that origin; nothing from the forecast window or later may influence them. Scores are compared per window and averaged. Windows 1 and 2 lie inside T-09's training period, which is fine for a backtest because each fit stops at its own origin. The test window (d_1914 to d_1941) is never part of the backtest. The window count can grow later; any change to these dates is recorded here and in `decisions.md` before it is used.
 
 ## Features (M-16, spec s8)
 
@@ -155,39 +174,92 @@ Approved 2026-11-23 (T-09). Source file: `sales_train_evaluation.csv` (d_1 to d_
 | Events / SNAP | `event_name_1`, `event_type_1`, SNAP flag | Yes (calendar is known in advance) |
 | Lags | Sales lags | Only lags at least as old as the horizon step |
 | Rolling | Mean/std of past sales, past-only | Only windows ending before the forecast origin |
-| Price | `sell_price` | Not reliably (future prices unknown) |
+| Price | `sell_price` | No. Future prices are unknown (D-07) |
 
-### Multi-step strategy (D-06, Proposed)
+### Implemented feature set (P-07)
 
-A 28-day horizon means a 7-day lag is unknown for days 8-28. Recommended approach: **direct forecasting with horizon-safe features.** Use only lags and rolling windows computed from data at least 28 days before each target date (for example lag 28, 35, 42 and rolling statistics shifted by 28), plus calendar and SNAP features. One model per variant, no recursive error accumulation, and every feature is available when the forecast is made. Stretch option: a recursive variant using 7/14-day lags with predicted values fed back (spec allows it); compare only if time permits.
+Defined once in `src/ml/feature_spec.py`; the Feature Engineer, Gate 2 and the Model Trainer all read it (no separate manifest file, since the set is fixed). For target day t, with sales available only up to t - 28:
 
-### Price handling (D-07, Proposed)
+| Group | Features |
+|---|---|
+| Lags (same weekday) | `lag_28`, `lag_35`, `lag_42` |
+| Rolling, ending at t - 28 | `roll_mean_7` (days t-34 to t-28), `roll_mean_28` and `roll_std_28` (days t-55 to t-28) |
+| Calendar | `day_of_week`, `month`, `day_of_month` |
+| Known in advance | `event_type_1` (`none` when empty), `snap` (the store's state), `store_closed` (25 December rule, T-13) |
+| Descriptors | `item_id`, `dept_id`, `cat_id` (categorical) |
 
-The MVP model does not use `sell_price`, because future weekly prices are not known at forecast time. Price is analyzed descriptively in EDA. If a price variant is added later, it must state its assumption (for example, last known price held constant).
+One global model per variant covers all 20 items. `features.csv` also holds the keys (`store_id`, `item_id`, `date`), the metadata `day` and `demand_group`, and the target `units_sold` (empty for d_1942 to d_1969). Notes:
+
+- **`demand_group` is metadata, not a feature.** T-03 assigns the groups from d_1 to d_1885, which overlaps the first two backtest windows, so using the label as a model input could leak. It is used only to report scores.
+- **`store_closed` for future days** follows the date rule (25 December); no future day in d_1942 to d_1969 falls on it. Event and SNAP values for all days come from `calendar.csv` (T-22).
+- **Missing history is never imputed.** A feature whose look-back reaches before an item's first sale is empty, and `training_rows` leaves those days out. A gap, a missing value or a negative value inside an item's history stops the build. Every forecast-window day has complete features (every item has at least 722 days of history).
+- **Leakage checks:** `check_spec` rejects any look-back shorter than the horizon; tests change sales after t - 28, after an origin or for another item and confirm the features, training rows and forecast rows do not change.
+- `features.csv` holds the test-period actuals as the target (local only, git-ignored, T-04).
+
+### Multi-step strategy (D-06, Approved)
+
+A 28-day horizon means a 7-day lag is unknown for days 8-28. Approved approach: **direct forecasting with horizon-safe features.** Use only lags and rolling windows computed from data at least 28 days before each target date (for example lag 28, 35, 42 and rolling statistics shifted by 28), plus calendar and SNAP features. One model per variant, no recursive error accumulation, and every feature is available when the forecast is made. A recursive variant (7/14-day lags with predicted values fed back) is not planned.
+
+### Price handling and future covariates (D-07, Approved; T-22)
+
+The MVP model does not use `sell_price`: future weekly prices are not known at the forecast origin, and `sell_prices.csv` ends at the last observed week. Price is analyzed descriptively in EDA. If a price variant is added later, it must hold the last price observed at the origin constant for the whole horizon and state that assumption.
+
+Covariates for any forecast day, test or future, may only be information available at the forecast origin:
+
+| Covariate | Source for forecast days | Allowed |
+|---|---|---|
+| Day of week, month, day of month | Derived from the date | Yes |
+| `event_name_1`, `event_type_1`, SNAP flag for `CA_1` | `calendar.csv` (published in advance, through d_1969) | Yes |
+| `store_closed` | Fixed calendar rule: 25 December | Yes |
+| Lags and rolling statistics | Computed from sales at least 28 days before the target day, so at or before the origin | Yes |
+| `sell_price` | Not available beyond the origin | No (D-07) |
+| Actual sales inside the forecast window | Unknown by definition | Never |
 
 ## Leakage prevention (M-17)
 
-- A feature for date `t` uses only information available at the forecast origin (data at least 28 days before `t` under D-06). The forecast origin is the last day before the forecast window: d_1885 for validation, d_1913 for test.
+- A feature for date `t` uses only information available at the forecast origin (data at least 28 days before `t` under D-06). The forecast origin is the last day before the forecast window: d_1829, d_1857 and d_1885 for the three backtest windows, d_1913 for the test forecast and d_1941 for the future forecast.
 - Lags, rolling statistics and covariates are checked against the full 28-day horizon: no feature for any of the 28 days may use actual sales from inside the forecast window. Only covariates known in advance (calendar, events, SNAP) are used for future days.
 - Rolling features exclude the target day.
 - Test observations are never used for fitting, feature selection or tuning.
 - Unknown future prices are not assumed.
+
+**Known limitation: product selection and EDA look ahead of backtest windows 1 and 2** (noted in the human review of the first real Flow run, 2026-12-02). The 20 products, their demand groups (T-03) and the EDA findings use the training period d_1 to d_1885 (T-09). That period includes all of backtest window 1 (d_1830 to d_1857) and window 2 (d_1858 to d_1885), so the choice of products reflects sales that are the forecast targets of those two windows. What this does and does not mean:
+- *No target information reaches a model.* The products were chosen by a fixed rule on history length, zero-sales share and average volume, not by how well any model forecasts them; `demand_group` is metadata and not a feature; EDA output is descriptive and not a model input. The leakage tests above are unaffected.
+- *It limits how the backtest scores in windows 1 and 2 may be read.* They describe products chosen with knowledge of those windows, so they can be somewhat more favorable, and less representative of other products, than a selection made before each origin would give. The size of the effect was not measured. The model comparison and tuning use the mean of all three windows; the ranking of the candidates is probably little affected, but this is not proven.
+- *Backtest window 3 (d_1886 to d_1913) and the final test window (d_1914 to d_1941) are not affected:* selection and EDA never saw them, so the test scores of the final evaluation are free of this look-ahead. They remain one 28-day measurement of 20 products in one store.
+- *Where it is not yet stated:* the reports and the model card do not mention it (their templates are unchanged); adding it is follow-up P-20.
 - Automated tests enforce these rules: see [testing-strategy.md](testing-strategy.md).
 
 ## Models and evaluation (D-04, D-05)
 
 | Model | Role |
 |---|---|
-| Seasonal Naive | Baseline (repeat the value from one season earlier, weekly season of 7 days) |
-| Ridge Regression | Variant 1 (Proposed) |
-| Random Forest Regressor | Variant 2 (Proposed) |
+| Seasonal Naive | Baseline (T-23): the last seven observed daily values before the forecast origin, repeated four times for 28 days |
+| Ridge Regression | Variant 1 (D-05, Approved) |
+| Random Forest Regressor | Variant 2 (D-05, Approved) |
 
-- Evaluation covers the complete 28-day horizon from one forecast origin: all 28 days are predicted without using actual sales from inside the window (no one-day-ahead evaluation with true lags).
+- Evaluation covers the complete 28-day horizon from one forecast origin per window: all 28 days are predicted without using actual sales from inside the window (no one-day-ahead evaluation with true lags). The backtest windows pick models and hyperparameters; the final metrics come from the test window, evaluated once.
 - The Seasonal Naive baseline and at least two ML model variations are compared on MAE and RMSE (D-04).
 - Metrics are reported in aggregate and per product, and also per demand group (high, medium, low), so differences between groups are visible. Seeds fixed.
 - MAPE is avoided because intermittent items contain many zeros.
-- Hyperparameters are tuned on the validation window only. Refitting on train plus validation before the test forecast is permitted (T-09); whether we do it: T-16, documented either way.
-- Outputs: `features.csv`, `model.joblib`, `evaluation_report.md`, `model_card.md` (M-04, M-06).
+- Hyperparameters are tuned on the backtest windows only (T-23). The test-forecast model is fitted on train plus validation, and the future-forecast model on all history through d_1941 with the same hyperparameters (T-16).
+- Outputs: `features.csv`, `model.joblib`, `test_forecast.csv`, `forecast.csv`, `metrics.json`, `evaluation_report.md`, `model_card.md` (M-04, M-06).
+
+**Baseline implementation (P-08 step 1):** `uv run python -m src.ml.evaluate_baseline` reads `artifacts/clean/clean_data.csv` and the scope, runs the Seasonal Naive baseline on the three backtest windows and once on the test window, and writes `metrics.json` and `test_forecast.csv` (predictions only, no actual sales) to `artifacts/ml/` (git-ignored) or to `--out-dir`, which the Crew 2 runner will set to its run folder. Each origin needs at least seven consecutive calendar days of valid observed sales before or at the origin (a zero-sales day is valid); otherwise the run fails with the item, the origin and the available history, and nothing is padded, imputed, skipped or replaced. A failed run removes earlier outputs, so stale results are never shown as current.
+
+**Model training implementation (P-08 step 2):** `uv run python -m src.ml.train` reads `features.csv` and `clean_data.csv` and writes `metrics.json` (schema 2.1.0: adds the `evidence` block of fits and scorings recorded from the rows actually used, which Gate 2 checks; see [architecture.md](architecture.md#validation-gates)), `test_forecast.csv`, `forecast.csv` and `model.joblib` to `artifacts/ml/` or `--out-dir`; it is deterministic, makes no LLM calls and leaves no outputs when it fails. It replaces the baseline-only `metrics.json` and `test_forecast.csv` of step 1 (the baseline command still works on its own, but running it afterwards would overwrite the training outputs).
+
+- **Model:** one global pipeline per variant for all 20 items: one-hot encoding of `item_id`, `dept_id`, `cat_id` and `event_type_1` (fitted on training rows only, unseen values ignored), standard scaling of the numeric features for Ridge only, then the estimator. Random seed 42.
+- **Grids (fixed, 12 candidates):** Ridge `alpha` in 0.1, 1, 10, 100. Random Forest `n_estimators` in 100, 300, `max_depth` in 8, 16 and `min_samples_leaf` in 5, 20 (all 8 combinations; other settings are scikit-learn defaults).
+- **Primary selection metric:** the mean overall MAE across the three backtest windows. Each candidate is fitted separately on each window's own history (training days up to that window's origin) and scored on that window. Ties go to the first grid point, then to Ridge. The best setting per variant is kept and the variant with the lower mean MAE is selected. Selection always picks one of the two ML variants; `beats_baseline_on_backtest` in `metrics.json` says whether it beats Seasonal Naive, so a model that loses is reported as such.
+- **Test window:** the selected setting is fitted on days up to d_1913 and scored once, together with the baseline. The other candidates and the non-selected variant are never scored on the test window. Changing the test-window sales leaves the selection and the test predictions unchanged (tested); only the test score moves.
+- **Refit (T-16):** after the test score is stored, both variants' chosen settings are refitted on all history through d_1941 with the same hyperparameters; the selected variant produces `forecast.csv` for d_1942 to d_1969. Test metrics are not recomputed.
+- **Clipping:** predictions are clipped at 0 in one place (`models.predict_units`), used for the backtests, the test forecast and the future forecast alike.
+- **`model_version`:** `forecast.csv` carries `model_version` = `<variant>-d<last training day>-<run_id>` (for example `ridge-d1941-<run_id>`), the same in every row. It identifies the pipeline stored for that variant in the run's `model.joblib`, refitted on all history through d_1941. It is also in `metrics.json` (`refit.model_version`) and the bundle, and maps to `sales_predictions.model_version` ([database-design.md](database-design.md)).
+- **`model.joblib`:** both variants' fitted pipelines (preprocessing included) refitted through d_1941, with hyperparameters, the selected name, feature columns, seed and library versions. It is a pickle: load only files this pipeline wrote.
+- **`actual_units`:** `test_forecast.csv` and `forecast.csv` hold predictions only (T-04). Scores are computed internally from the actuals. The Model Evaluation page can plot actual against predicted by joining `test_forecast.csv` with the local clean data on `item_id` and date; this stays local and shows charts and aggregates only.
+
+**Evaluation report and model card (P-09):** `evaluation_report.md` and `model_card.md` are rendered by Python from `metrics.json` and the feature schema (`src/ml/reports.py`): setup, grids, selection rule, all tables, the technical sections and the limitations. Only the summary and the interpretation are written by the Model Evaluator agent, checked against the numbered evaluation facts; if that fails the template narrative is used and both files carry a visible fallback label. The report keeps three things apart: the backtest (model comparison and tuning only), the final test (scored once, model fitted before the test window) and the refitted model behind the future forecast (not evaluated).
 
 ## Model card content (M-06)
 
@@ -195,7 +267,9 @@ Purpose, training data summary, metrics, limitations (intermittent demand, no in
 
 ## Reproducibility (M-20)
 
-A run manifest stores: seeds, library versions, dataset version, selected items, split boundaries, assumptions and `run_id`. Deterministic steps must give identical results for the same inputs and seed.
+A run manifest (`run_manifest.json`, written by the Flow once before the first LLM call and never changed; see [architecture.md](architecture.md#validation-gates)) stores: seeds, library versions, dataset version (raw file fingerprints), selected items, split boundaries, assumptions and `run_id`, plus the Git commit. Deterministic steps must give identical results for the same inputs and seed.
+
+**What is and is not reproducible (checked at the phase gate after P-10).** *Guaranteed, and tested end to end on the real data:* two Flow runs on the same inputs give identical `clean_data.csv`, `features.csv`, `metrics.json` (every number, the selection and the fit evidence), `test_forecast.csv`, `forecast.csv` (byte for byte, apart from the run id and the run id inside `model_version`), identical model coefficients and importances, an identical manifest (apart from its time and run id) and identical Python-rendered tables in the evaluation report and the model card. This needed the Random Forest to predict single-threaded (the parallel sum order changed results at the 15th decimal). *Not guaranteed:* the text an LLM writes (the summary and the interpretation in the reports, and `insights.md`). A real model words it differently each time; only the numbers inside it are checked against the computed facts, and the template fallback is deterministic. A reproducibility comparison must therefore leave those sections out, as the end-to-end test does. A run with a different narrative is still the same result.
 
 ## Optional: promotions analysis (O-03)
 

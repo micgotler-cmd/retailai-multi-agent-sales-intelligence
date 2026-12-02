@@ -75,3 +75,17 @@ def test_usage_report():
         "max_tokens": 100,
         "stop_reason": None,
     }
+
+
+def test_the_budget_repr_never_shows_the_llm_object():
+    class KeyHoldingLLM:
+        def __repr__(self) -> str:
+            return "LLM(api_key=topsecret-value-123)"
+
+        def get_token_usage_summary(self):
+            from types import SimpleNamespace
+
+            return SimpleNamespace(total_tokens=0)
+
+    budget = LLMBudget(KeyHoldingLLM(), max_calls=5, max_tokens=100)
+    assert "topsecret-value-123" not in repr(budget) and "topsecret-value-123" not in str(budget)
