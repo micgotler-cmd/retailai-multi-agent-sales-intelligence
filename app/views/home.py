@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from app import common, tables
+from app import common, crew_status, tables
 from src.data.scope import ScopeError, load_scope
 from src.repositories import run_artifacts as ra
 
@@ -120,38 +120,57 @@ def _crew2_outputs(run: ra.RunArtifacts) -> None:
     )
 
 
+def _lines(title: str, lines: list[str]) -> None:
+    if lines:
+        with st.expander(f"{title} ({len(lines)})"):
+            for line in lines:
+                st.write(common.plain_markdown(f"- {line}"))
+
+
+def _crew(view: crew_status.CrewView) -> None:
+    """One crew's execution record; both crews are drawn by this function."""
+    st.subheader(view.title)
+    getattr(st, view.level)(common.plain_markdown(view.message))
+    if view.details:
+        cols = st.columns(3)
+        cols[0].metric(view.source_label, view.source)
+        cols[1].metric("LLM calls", view.calls)
+        cols[2].metric("LLM tokens", view.tokens)
+        if view.allocation:
+            st.caption(view.allocation)
+        if view.fallback:
+            st.info(common.plain_markdown(f"Fallback reason: {view.fallback}"))
+        if view.stop_reason:
+            st.warning(common.plain_markdown(f"LLM budget stop: {view.stop_reason}"))
+    for note in view.notes:
+        st.warning(common.plain_markdown(note))
+    _lines("Problems recorded", view.problems)
+    _lines("Tool failures", view.tool_failures)
+
+
+def _total(view: crew_status.TotalView) -> None:
+    st.subheader("Total Flow usage")
+    if view.message:
+        getattr(st, view.level)(common.plain_markdown(view.message))
+    if view.calls is None:
+        return
+    cols = st.columns(3)
+    cols[0].metric("Total LLM calls", view.calls)
+    cols[1].metric("Total LLM tokens", view.tokens)
+    st.caption(view.remaining)
+    st.dataframe(view.rows, hide_index=True, width="stretch")
+    for note in view.notes:
+        st.warning(common.plain_markdown(note))
+
+
 st.header("Selected run")
 run = common.selected_run()
 if run is not None:
     _flow_status(run)
-    report = run.report
-    if report is None:
-        st.warning(
-            "This run has no crew1_report.json: it is still running or stopped before the end."
-        )
-    else:
-        status = report.get("status")
-        (st.success if status == "completed" else st.error)(f"Crew 1 status: **{status}**")
-        budget = report.get("llm_budget") or {}
-        source = report.get("insights_source")
-        cols = st.columns(3)
-        cols[0].metric(
-            "Insights written by",
-            {"agent": "Business Analyst agent", "template": "Template (fallback)"}.get(
-                source, "none"
-            ),
-        )
-        cols[1].metric("LLM calls", f"{budget.get('calls', '?')} / {budget.get('max_calls', '?')}")
-        cols[2].metric(
-            "LLM tokens", f"{budget.get('tokens', 0):,} / {budget.get('max_tokens', 0):,}"
-        )
-        if report.get("fallback_reason"):
-            st.info(f"Fallback reason: {report['fallback_reason']}")
-        problems = report.get("problems") or []
-        if problems:
-            with st.expander(f"Problems recorded ({len(problems)})"):
-                for p in problems:
-                    st.write(f"- {p}")
+    reads = crew_status.read_reports(run)
+    for stage in crew_status.STAGES:
+        _crew(crew_status.crew_view(stage, reads))
+    _total(crew_status.total_view(reads))
 
     st.subheader("Crew 1 outputs")
     st.dataframe(

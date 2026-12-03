@@ -28,6 +28,7 @@ def write_run(runs: Path, run_id: str, report: dict | None, files=ra.CREW1_FILES
     for name in files:
         (path / name).write_text("{}" if name.endswith(".json") else "x", encoding="utf-8")
     if report is not None:
+        report = {**report, "run_id": run_id}  # a report speaks only for its own run
         (path / ra.REPORT_FILE).write_text(json.dumps(report), encoding="utf-8")
 
 

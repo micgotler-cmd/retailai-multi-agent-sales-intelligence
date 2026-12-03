@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -95,13 +95,24 @@ class RunNotFound(Exception):
     """The run id is invalid or has no folder."""
 
 
+OK, MISSING, UNREADABLE, FOREIGN = "ok", "missing", "unreadable", "another run"
+
+
+@dataclass(frozen=True)
+class ReportRead:
+    """One run report as found on disk; `data` is set only when `state` is OK."""
+
+    state: str  # OK, MISSING, UNREADABLE or FOREIGN
+    data: dict | None = None
+
+
 @dataclass(frozen=True)
 class RunSummary:
     """One line of the run list."""
 
     run_id: str
     started_at: datetime | None  # from the run id (UTC), None for other ids
-    status: str  # "completed", "failed", "incomplete" (no report) or "unreadable"
+    status: str  # "completed", "failed", "incomplete" or "unreadable"; the Flow's if it ran
     insights_source: str | None  # "agent", "template", "none", or None without a report
     problem_count: int
     llm_calls: int | None
@@ -153,6 +164,18 @@ class RunArtifacts:
     def has(self, name: str) -> bool:
         """Whether a file exists in the run folder (it is not opened)."""
         return (self.path / name).is_file()
+
+    def report_file(self, name: str) -> ReportRead:
+        """A crew or Flow report of THIS run. A report that does not name this run id is
+        refused, so a copied or misplaced file never speaks for the run."""
+        if not self.has(name):
+            return ReportRead(MISSING)
+        data = self.json(name)
+        if data is None:
+            return ReportRead(UNREADABLE)
+        if data.get("run_id") != self.run_id:
+            return ReportRead(FOREIGN)
+        return ReportRead(OK, data)
 
     def metrics(self) -> tuple[dict | None, list[str]]:
         """metrics.json of THIS run in a supported schema, or (None, the reasons it is unusable).
@@ -377,7 +400,32 @@ def _started_at(run_id: str) -> datetime | None:
         return None
 
 
+def _flow_summary_status(path: Path) -> str | None:
+    """The run's status according to its Flow report, or None if the Flow did not make the run.
+
+    The Flow can fail after Crew 1 has completed, so its report outranks Crew 1's status.
+    """
+    if not (path / FLOW_REPORT_FILE).is_file():
+        return None
+    run = RunArtifacts(path.name, path, None, {})
+    read = run.report_file(FLOW_REPORT_FILE)
+    if read.state != OK:
+        return "unreadable"
+    status = read.data.get("status")
+    if status in FLOW_PASSED_STATUSES:
+        return "completed" if run.validation()[0] == PASSED else "failed"
+    if status == "FAILED":
+        return "failed"
+    return "incomplete"  # still running, or the process died before the Flow ended
+
+
 def _summary(path: Path) -> RunSummary:
+    summary = _crew1_summary(path)
+    status = _flow_summary_status(path)
+    return summary if status is None else replace(summary, status=status)
+
+
+def _crew1_summary(path: Path) -> RunSummary:
     run_id = path.name
     report_path = path / REPORT_FILE
     if not report_path.is_file():
