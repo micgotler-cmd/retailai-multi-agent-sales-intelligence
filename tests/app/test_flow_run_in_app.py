@@ -70,3 +70,16 @@ def test_the_screens_never_open_the_crew2_data_files(flow_run):
     for name in ("clean_data.csv", "features.csv", "model.joblib"):
         with pytest.raises(ValueError):
             loaded.text(name)
+
+
+def test_home_shows_both_crews_and_the_total_of_a_real_flow_report(flow_run):
+    at = start()
+    assert not at.exception
+    banners = [s.value for s in at.success]
+    assert "Crew 1 status: **completed**" in banners
+    assert "Crew 2 status: **completed**" in banners
+    values = {m.label: m.value for m in at.metric}
+    assert values["Reports written by"] == "Model Evaluator agent"
+    assert values["Total LLM calls"].endswith("/ 100")
+    assert "not recorded" not in " ".join(str(v) for v in values.values())
+    assert not [w.value for w in at.warning if "disagree" in w.value or "differs" in w.value]
