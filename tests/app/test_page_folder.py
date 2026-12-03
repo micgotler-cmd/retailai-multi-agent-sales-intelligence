@@ -19,6 +19,6 @@ def test_there_is_no_pages_folder_next_to_the_entry_script():
 def test_every_registered_page_file_exists_in_the_views_folder():
     entry = (APP / "streamlit_app.py").read_text(encoding="utf-8")
     registered = re.findall(r'st\.Page\(\s*"([^"]+\.py)"', entry)
-    assert len(registered) == 5
+    assert len(registered) == 6
     for path in registered:
         assert path.startswith("views/") and (APP / path).is_file(), path
