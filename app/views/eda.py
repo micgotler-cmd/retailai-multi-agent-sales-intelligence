@@ -13,12 +13,45 @@ import re
 
 import streamlit as st
 
-from app import common
+from app import charts, common, product_names
 
 REPORT = "eda_report.html"
+SUMMARY = "eda_summary.json"
+ITEM_CHARTS = {
+    "avg_daily_units": ("Average daily units per product", "Units per day"),
+    "zero_sales_share_pct": ("Share of zero-sales days per product", "% of days with 0 units"),
+}
 ACTIVE_CONTENT = re.compile(
     r"<script|<iframe|<object|<embed|javascript:|\son\w+\s*=", re.IGNORECASE
 )
+
+
+def _theme() -> str | None:
+    try:
+        return st.context.theme.type
+    except AttributeError:
+        return None
+
+
+def _products_by_name(run) -> None:
+    """The report's two per-product charts again, with names (its own are pictures with ids)."""
+    summary = run.json(SUMMARY)
+    rows = ((summary or {}).get("tables") or {}).get("items")
+    needed = {"item_id", "demand_group", *ITEM_CHARTS}
+    if not rows or not all(isinstance(r, dict) and needed <= set(r) for r in rows):
+        return
+    common.product_key(sorted(r["item_id"] for r in rows), "Product names (synthetic)")
+    st.header("Products by name")
+    st.caption(
+        "Training period, closure days excluded; the values of the report's two product charts. "
+        + product_names.NOTE
+    )
+    columns = st.columns(len(ITEM_CHARTS))
+    for column, (value, (title, axis)) in zip(columns, ITEM_CHARTS.items(), strict=True):
+        with column:
+            st.subheader(title)
+            st.altair_chart(charts.item_bars(rows, value, axis, _theme()), width="stretch")
+
 
 st.title("Exploratory Data Analysis")
 run = common.selected_run()
@@ -30,6 +63,12 @@ if run is not None:
         st.caption(
             "Training period only (T-09). Computed by deterministic Python; differences for "
             "SNAP days, events and prices are associations, not causal effects."
+        )
+        _products_by_name(run)
+        st.header("EDA report")
+        st.caption(
+            "The report shown here gets the store's name and a name column in its two product "
+            "tables. Its charts keep the product ids, and the download is the original file."
         )
         st.download_button(
             "Download the EDA report (HTML)",
@@ -43,4 +82,4 @@ if run is not None:
                 "EDA step never writes, so it is not displayed here. Check the run folder."
             )
         else:
-            st.iframe(html, height=1400)
+            st.iframe(product_names.name_report(html), height=1400)

@@ -81,13 +81,13 @@ def test_totals_are_per_product_largest_first_and_add_up_to_the_file(loaded):
     assert tables.total_rows(forecast, []) == []
 
 
-def test_the_detailed_table_holds_only_product_date_and_prediction(loaded):
+def test_the_detailed_table_holds_only_product_id_date_and_prediction(loaded):
     _, forecast, catalog, _ = loaded
     item = catalog[1]["item"]
     table = tables.forecast_table(forecast, [item])
-    assert list(table.columns) == ["Product", "Date", "Predicted units"]
+    assert list(table.columns) == ["Product", "Product ID", "Date", "Predicted units"]
     assert (
-        set(table["Product"]) == {item}
+        set(table["Product ID"]) == {item}
         and len(table) == 28
         and table["Date"].is_monotonic_increasing
     )

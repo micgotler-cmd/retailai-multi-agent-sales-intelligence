@@ -13,6 +13,8 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
+from app import product_names
+
 COLORS = {
     "light": {"series": "#2a78d6", "second": "#eb6834", "negative": "#e34948"},
     "dark": {"series": "#3987e5", "second": "#d95926", "negative": "#e66767"},
@@ -42,11 +44,17 @@ def segment_bars(rows: list[dict], key: str, label: str, theme: str | None = Non
         alt.Chart(df)
         .mark_bar(size=22, color=_colors(theme)["series"], **BAR)
         .encode(
-            y=alt.Y(f"{key}:N", sort=list(df[key]), title=None, axis=alt.Axis(ticks=False)),
+            y=alt.Y(
+                f"{key}:N",
+                sort=list(df[key]),
+                title=None,
+                # every segment keeps its full label
+                axis=alt.Axis(ticks=False, labelOverlap=False, labelLimit=240),
+            ),
             x=alt.X("avg_daily_units_per_item:Q", axis=_axis(AVG_TITLE)),
             tooltip=tooltip,
         )
-        .properties(height=max(90, 36 * len(df)))
+        .properties(height=max(150, 60 * len(df)))
     )
 
 
@@ -86,7 +94,10 @@ def snap_bars(rows: list[dict], theme: str | None = None) -> alt.Chart:
                 "segment:N",
                 sort=[r["segment"] for r in rows],
                 title=None,
-                axis=alt.Axis(labelAngle=0),
+                # "Household (HOUSEHOLD)" on two lines, the code under the name
+                axis=alt.Axis(
+                    labelAngle=0, labelExpr="split(replace(datum.label, ' (', '|('), '|')"
+                ),
             ),
             xOffset=alt.XOffset("days:N", sort=["SNAP days", "Other days"]),
             y=alt.Y("avg:Q", axis=_axis(AVG_TITLE)),
@@ -115,9 +126,16 @@ def event_bars(rows: list[dict], theme: str | None = None) -> alt.Chart:
     df["label"] = df["diff_vs_no_event_pct"].map(lambda v: f"{v:+.1f}%")
     base = alt.Chart(df).encode(
         y=alt.Y(
-            "event_type:N", sort=list(df["event_type"]), title=None, axis=alt.Axis(ticks=False)
+            "event_type:N",
+            sort=list(df["event_type"]),
+            title=None,
+            axis=alt.Axis(ticks=False, labelOverlap=False),
         ),
-        x=alt.X("diff_vs_no_event_pct:Q", axis=_axis("Difference vs days without an event (%)")),
+        x=alt.X(
+            "diff_vs_no_event_pct:Q",
+            axis=_axis("Difference vs days without an event (%)"),
+            scale=alt.Scale(padding=48),  # room for the signed labels beside the longest bars
+        ),
     )
     bars = base.mark_bar(size=20, **BAR).encode(
         color=alt.Color(
@@ -134,13 +152,14 @@ def event_bars(rows: list[dict], theme: str | None = None) -> alt.Chart:
             alt.Tooltip("diff_vs_no_event_pct:Q", title="Difference (%)", format="+.1f"),
         ],
     )
+    ink = TEXT["dark" if theme == "dark" else "light"]  # readable on both themes
     above = base.transform_filter("datum.diff_vs_no_event_pct >= 0")
     below = base.transform_filter("datum.diff_vs_no_event_pct < 0")
-    labels = above.mark_text(dx=6, align="left").encode(text="label:N") + below.mark_text(
-        dx=-6, align="right"
-    ).encode(text="label:N")
+    labels = above.mark_text(dx=6, align="left", color=ink).encode(
+        text="label:N"
+    ) + below.mark_text(dx=-6, align="right", color=ink).encode(text="label:N")
     zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(opacity=0.5).encode(x="x:Q")
-    return (bars + labels + zero).properties(height=max(90, 36 * len(df)))
+    return (bars + labels + zero).properties(height=max(150, 55 * len(df)))
 
 
 # --- Model Evaluation page (P-13) ------------------------------------------------------------------
@@ -348,23 +367,71 @@ def daily_forecast_line(df: pd.DataFrame, theme: str | None = None) -> alt.Chart
 def total_bars(rows: list[dict], theme: str | None = None) -> alt.Chart:
     """Predicted 28-day totals per product, largest first (predictions only)."""
     df = pd.DataFrame(rows)
+    df["Label"] = df["Product ID"].map(product_names.label)
     return (
         alt.Chart(df)
         .mark_bar(color=_colors(theme)["second"], **BAR)
         .encode(
             y=alt.Y(
-                "Product:N",
-                sort=list(df["Product"]),
+                "Label:N",
+                sort=list(df["Label"]),
                 title=None,
                 # every product keeps its full name
-                axis=alt.Axis(ticks=False, labelOverlap=False, labelLimit=200),
+                axis=alt.Axis(ticks=False, labelOverlap=False, labelLimit=340),
             ),
             x=alt.X("28-day total:Q", axis=_axis("Predicted units, 28-day total")),
             tooltip=[
                 alt.Tooltip("Product:N"),
+                alt.Tooltip("Product ID:N"),
                 alt.Tooltip("Demand group:N"),
                 alt.Tooltip("28-day total:Q", format=".1f"),
                 alt.Tooltip("Average per day:Q", format=".2f"),
+            ],
+        )
+        .properties(height=max(120, 24 * len(df)))
+    )
+
+
+# --- EDA page: the product charts of the report, with names (D-28) --------------------------------
+
+GROUP_SHADES = {
+    "light": ["#1f4e79", "#5b8dbf", "#a9c4e0"],  # high, medium, low: the shades of the report
+    "dark": ["#b7d3f5", "#6ea8ea", "#2f6fb8"],
+}
+
+
+def item_bars(rows: list[dict], value: str, title: str, theme: str | None = None) -> alt.Chart:
+    """One bar per product for a column of the EDA item table (`value`), largest first and
+    shaded by demand group. The values are drawn as eda_summary.json holds them."""
+    df = pd.DataFrame(rows)[["item_id", "demand_group", value]].sort_values(
+        [value, "item_id"], ascending=[False, True]
+    )
+    df["Product"] = df["item_id"].map(product_names.name)
+    df["Label"] = df["item_id"].map(product_names.label)
+    groups = ["high", "medium", "low"]
+    shades = GROUP_SHADES["dark" if theme == "dark" else "light"]
+    return (
+        alt.Chart(df)
+        .mark_bar(**BAR)
+        .encode(
+            y=alt.Y(
+                "Label:N",
+                sort=list(df["Label"]),
+                title=None,
+                axis=alt.Axis(ticks=False, labelOverlap=False, labelLimit=340),
+            ),
+            x=alt.X(f"{value}:Q", axis=_axis(title)),
+            color=alt.Color(
+                "demand_group:N",
+                sort=groups,
+                scale=alt.Scale(domain=groups, range=shades),
+                legend=alt.Legend(title="Demand group", orient="top"),
+            ),
+            tooltip=[
+                alt.Tooltip("Product:N"),
+                alt.Tooltip("item_id:N", title="Product ID"),
+                alt.Tooltip("demand_group:N", title="Demand group"),
+                alt.Tooltip(f"{value}:Q", title=title, format=".2f"),
             ],
         )
         .properties(height=max(120, 24 * len(df)))

@@ -2,6 +2,8 @@
 
 Final project for an AI Developers course (two developers, four weeks). RetailAI analyzes historical retail sales, produces business insights, and forecasts product-level demand for the next 28 days using the Kaggle M5 (Walmart) dataset. It is built with Python and CrewAI: two crews of three agents each, coordinated by a CrewAI Flow, plus an optional independent Business Recommendation Agent that uses RAG after forecasting.
 
+**Store and product names are fictional.** The M5 dataset has anonymous ids; the store name ("Westside Market" for `CA_1`) and the product, department and category names in the app are labels invented for demonstration only, not Walmart's names (D-28).
+
 **Status:** planning complete; no application code yet. See [implementation-plan.md](docs/implementation-plan.md).
 
 ## What it produces

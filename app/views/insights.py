@@ -10,7 +10,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from app import charts, common
+from app import charts, common, product_names
 from src.data.eda import fmt
 
 SUMMARY = "eda_summary.json"
@@ -62,6 +62,14 @@ def _table(rows, columns: dict[str, str]) -> None:
         )
 
 
+def _fact_product(fact: dict) -> str:
+    """The synthetic name of the product a fact is about ("" for other facts)."""
+    item = (fact.get("keys") or {}).get("item_id")
+    if item is None and fact.get("unit") == "item":
+        item = fact.get("value")
+    return product_names.label(item) if isinstance(item, str) else ""
+
+
 st.title("Business Insights")
 run = common.selected_run()
 if run is not None:
@@ -72,6 +80,7 @@ if run is not None:
     if text is not None:
         _source_banner(run.report, marker)
         st.markdown(common.plain_markdown(_without_fallback_note(text) if marker else text))
+        common.mentioned_names(text)
 
     if summary is not None:
         tables = summary.get("tables") or {}
@@ -85,15 +94,25 @@ if run is not None:
         )
         avg = {"avg_daily_units_per_item": "Average daily units per item"}
 
+        # display labels only: the values behind them are unchanged
+        categories = [
+            row | {"cat_id": product_names.category_label(row["cat_id"])}
+            for row in tables.get("category") or []
+        ]
+        snap = [
+            row | {"segment": product_names.category_label(row["segment"])}
+            for row in tables.get("snap") or []
+        ]
+
         col1, col2 = st.columns(2)
         with col1:
             st.subheader("By category")
-            if tables.get("category"):
+            if categories:
                 st.altair_chart(
-                    charts.segment_bars(tables["category"], "cat_id", "Category", theme),
+                    charts.segment_bars(categories, "cat_id", "Category", theme),
                     width="stretch",
                 )
-                _table(tables["category"], {"cat_id": "Category", "items": "Items"} | avg)
+                _table(categories, {"cat_id": "Category", "items": "Items"} | avg)
         with col2:
             st.subheader("By demand group")
             if tables.get("demand_group"):
@@ -121,11 +140,11 @@ if run is not None:
         col1, col2 = st.columns(2)
         with col1:
             st.subheader("SNAP days vs other days")
-            if tables.get("snap"):
-                st.altair_chart(charts.snap_bars(tables["snap"], theme), width="stretch")
+            if snap:
+                st.altair_chart(charts.snap_bars(snap, theme), width="stretch")
                 st.caption(NOT_CAUSAL)
                 _table(
-                    tables["snap"],
+                    snap,
                     {
                         "segment": "Segment",
                         "with": "SNAP days",
@@ -158,6 +177,7 @@ if run is not None:
                             "Value": fmt(f.get("value"), f.get("unit", "")),
                             "Unit": f.get("unit"),
                             "Definition": f.get("definition"),
+                            "Product": _fact_product(f),
                         }
                         for f in facts
                     ],

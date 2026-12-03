@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from app import common, crew_status, tables
+from app import common, crew_status, product_names, tables
 from src.data.scope import ScopeError, load_scope
 from src.repositories import run_artifacts as ra
 
@@ -58,8 +58,8 @@ except ScopeError as exc:
     st.error(f"The data scope cannot be read: {exc}")
 else:
     groups = {g: sum(1 for v in scope.items.values() if v == g) for g in ("high", "medium", "low")}
-    cols = st.columns(3)
-    cols[0].metric("Store", scope.store_id)
+    cols = st.columns([2, 1, 1])  # the store label is the longest value
+    cols[0].metric("Store", product_names.store_label(scope.store_id))
     cols[1].metric("Products", len(scope.items))
     cols[2].metric("Forecast horizon", f"{scope.horizon_days} days")
     st.caption(
@@ -68,6 +68,22 @@ else:
         + "; ".join(f"{name} d_{r.first_day} to d_{r.last_day}" for name, r in scope.split.items())
         + ". Patterns and models use the training period only; the test period stays hidden."
     )
+    with st.expander("Product names (synthetic)"):
+        st.dataframe(
+            [
+                {
+                    "Product": product_names.name(row["item"]),
+                    "Product ID": row["item"],
+                    "Category": product_names.category_label(row["category"]),
+                    "Department": product_names.department_label(row["department"]),
+                    "Demand group": row["demand_group"],
+                }
+                for row in tables.item_catalog(list(scope.items), scope.items)
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+        st.caption(product_names.NOTE)
 
 FLOW_COMMAND = "uv run python -m src.flows.retailai_flow"
 

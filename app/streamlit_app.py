@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:  # `streamlit run` puts only app/ on the path
 
 import streamlit as st
 
-from app import common
+from app import common, product_names
 from src.repositories import run_artifacts as ra
 
 PAGES = {
@@ -73,4 +73,5 @@ def run_picker() -> None:
 
 st.set_page_config(page_title="RetailAI", page_icon=":material/storefront:", layout="wide")
 run_picker()
+st.sidebar.caption(product_names.NOTE)
 st.navigation(PAGES).run()
