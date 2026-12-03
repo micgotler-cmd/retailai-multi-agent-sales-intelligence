@@ -19,7 +19,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from app import charts, common, tables
+from app import charts, common, product_names, tables
 from src.repositories import run_artifacts as ra
 from src.repositories import run_series
 
@@ -110,7 +110,7 @@ def _header(run: ra.RunArtifacts, metrics: dict) -> None:
     st.caption(
         f"Run `{run.run_id}` · selected model **{selected}** ({params}) · model version "
         f"`{metrics['refit']['model_version']}` · {metrics['n_items']} products in store "
-        f"`{metrics['store_id']}` · horizon {metrics['horizon_days']} days. The selection is made "
+        f"**{product_names.store_label(metrics['store_id'])}** · horizon {metrics['horizon_days']} days. The selection is made "
         "by a fixed rule in code (lowest mean backtest MAE); no agent chooses or changes it."
     )
 
@@ -121,6 +121,7 @@ def _limitations(run: ra.RunArtifacts) -> None:
     with st.expander("Model limitations and intended use", expanded=True):
         if section:
             st.markdown(common.plain_markdown(section))
+            common.store_key(section)  # no product key here: expanders cannot be nested
         else:
             st.markdown(
                 "The model card with the limitations is not available for this run. In general: "
@@ -212,7 +213,7 @@ def _actual_vs_predicted(run: ra.RunArtifacts, metrics: dict, theme: str | None)
     options = [g for g in tables.GROUPS if any(groups.get(i) == g for i in present)]
     chosen_groups = st.multiselect("Demand group", options, default=options)
     products = [i for i in present if groups.get(i) in chosen_groups]
-    chosen = st.multiselect("Products", products, default=products)
+    chosen = st.multiselect("Products", products, default=products, format_func=product_names.label)
     if not chosen:
         st.info("Choose at least one product.")
         return
@@ -252,6 +253,7 @@ def _report(run: ra.RunArtifacts, name: str, what: str) -> None:
         return
     _source_banner(source, what)
     st.markdown(common.plain_markdown(text))
+    common.mentioned_names(text)
 
 
 st.title("Model Evaluation")

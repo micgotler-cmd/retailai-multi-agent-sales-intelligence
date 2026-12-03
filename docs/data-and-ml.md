@@ -74,6 +74,8 @@ flowchart LR
     V --> C[clean_data.csv + dataset_contract.json]
 ```
 
+**Store and product names:** M5 identifies stores and products only by id. The store name ("Westside Market" for `CA_1`), product names, department themes and category labels on the screens are fictional display labels (D-28); no data, feature, model or report uses them.
+
 Normalized fields (spec s5): `date, store_id, item_id, dept_id, cat_id, state_id, units_sold, sell_price, wm_yr_wk, event_name_1, event_type_1`, SNAP indicator. Missing prices are examined and handled per the null policy below (T-13), never silently imputed. Field validation rules are in the table in [project-specification.md](project-specification.md) (section 5).
 
 ## Dataset contract (M-24, T-12 Approved)

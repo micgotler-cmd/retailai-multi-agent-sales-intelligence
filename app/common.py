@@ -13,6 +13,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from app import product_names
 from src.repositories import run_artifacts as ra
 
 RUNS_DIR_ENV = "RETAILAI_RUNS_DIR"  # optional; tests point it at a fixture folder
@@ -115,3 +116,33 @@ def markdown_section(text: str, title: str) -> str | None:
         if found:
             body.append(line)
     return "\n".join(body).strip() or None
+
+
+# --- synthetic names (D-28) ---------------------------------------------------------------------
+
+
+def product_key(item_ids, title: str, expanded: bool = False) -> None:
+    """A table from product ids to their synthetic names, in an expander."""
+    if not item_ids:
+        return
+    with st.expander(title, expanded=expanded):
+        st.dataframe(
+            [{"Product": product_names.name(i), "Product ID": i} for i in item_ids],
+            hide_index=True,
+            width="stretch",
+        )
+        st.caption(product_names.NOTE)
+
+
+def store_key(text: str) -> None:
+    """A line naming the stores whose ids appear in a text (safe inside an expander)."""
+    stores = product_names.mentioned_stores(text)
+    if stores:
+        named = ", ".join(product_names.store_label(s) for s in stores)
+        st.caption(f"Store in this text: {named}. {product_names.NOTE}")
+
+
+def mentioned_names(text: str) -> None:
+    """Keys below a report text, which itself keeps the ids and citations unchanged."""
+    store_key(text)
+    product_key(product_names.mentioned(text), "Products mentioned (synthetic names)")

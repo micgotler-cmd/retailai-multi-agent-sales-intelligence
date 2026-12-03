@@ -14,7 +14,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from app import charts, common, tables
+from app import charts, common, product_names, tables
 from src.repositories import run_artifacts as ra
 from src.repositories import run_series
 
@@ -69,7 +69,7 @@ def _header(run: ra.RunArtifacts, metrics: dict, forecast: pd.DataFrame) -> None
         f"version `{refit['model_version']}` (refitted through day {refit['fitted_through_day']}) "
         f"· horizon **{metrics['horizon_days']} days, {first:%d %b %Y} to {last:%d %b %Y}** "
         f"(days {refit['fitted_through_day'] + 1} to "
-        f"{refit['fitted_through_day'] + metrics['horizon_days']}) · store `{metrics['store_id']}`"
+        f"{refit['fitted_through_day'] + metrics['horizon_days']}) · store **{product_names.store_label(metrics['store_id'])}**"
     )
     st.info(
         "**Expected values for human review, not orders.** This future forecast has **no accuracy "
@@ -85,12 +85,14 @@ def _filters(catalog: list[dict]) -> list[str]:
         "Category",
         tables.values_of(catalog, "category"),
         default=tables.values_of(catalog, "category"),
+        format_func=product_names.category_label,
     )
     left = tables.filter_catalog(catalog, categories=categories)
     departments = cols[1].multiselect(
         "Department",
         tables.values_of(left, "department"),
         default=tables.values_of(left, "department"),
+        format_func=product_names.department_label,
     )
     left = tables.filter_catalog(left, departments=departments)
     groups = cols[2].multiselect(
@@ -100,7 +102,7 @@ def _filters(catalog: list[dict]) -> list[str]:
     )
     left = tables.filter_catalog(left, groups=groups)
     products = [row["item"] for row in left]
-    return st.multiselect("Products", products, default=products)
+    return st.multiselect("Products", products, default=products, format_func=product_names.label)
 
 
 def _history(

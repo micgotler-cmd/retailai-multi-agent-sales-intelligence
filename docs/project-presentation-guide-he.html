@@ -1,0 +1,2240 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetailAI - מדריך למצגת ולהדגמה</title>
+<style>
+:root{--bg:#fff;--fg:#1d2330;--muted:#5b6475;--line:#dde2ea;--soft:#f4f6fa;--accent:#1f4e79;--gate:#fff4d6;--gateline:#e2c46d}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--fg:#e8ebf1;--muted:#a3adbd;--line:#2d3441;--soft:#1c212a;--accent:#8ab8e6;--gate:#3a3118;--gateline:#8c7632}}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,"Segoe UI","Arial Hebrew",Arial,sans-serif}
+.layout{display:flex;gap:32px;max-width:1280px;margin:0 auto;padding:0 20px}
+nav{width:280px;flex:none;position:sticky;top:0;height:100vh;overflow:auto;padding:20px 0;border-left:1px solid var(--line)}
+nav a{display:block;text-decoration:none;color:var(--fg);padding:3px 0 3px 12px;font-size:14px;unicode-bidi:isolate}
+nav a.l2{font-weight:700;margin-top:8px} nav a.l3{color:var(--muted);padding-right:14px;font-size:13px}
+nav a:hover{color:var(--accent)}
+main{min-width:0;flex:1;padding:24px 0 80px}
+h1{color:var(--accent);line-height:1.35;margin:0 0 4px} h2{color:var(--accent);border-bottom:2px solid var(--line);padding-bottom:6px;margin-top:48px}
+h3{margin-top:32px} h4{margin-top:24px;color:var(--accent)}
+a{color:var(--accent)} hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+code{direction:ltr;unicode-bidi:isolate;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 5px;font:0.88em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+pre{direction:ltr;text-align:left;background:var(--soft);padding:12px;border-radius:8px;overflow:auto}
+blockquote{margin:16px 0;padding:10px 18px;background:var(--soft);border-right:4px solid var(--accent);border-radius:6px}
+.tw{overflow-x:auto;margin:14px 0} table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-align:top} th{background:var(--soft)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:2px;margin:20px 0;text-align:center}
+.step,.gate{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:10px 22px;min-width:280px}
+.crew{border-color:var(--accent);border-width:2px} .app{font-weight:700} .gate{background:var(--gate);border-color:var(--gateline);border-radius:999px}
+.arrow{color:var(--muted)} .fail{margin-top:10px;color:var(--muted);font-size:14px}
+.print{margin:0 0 12px;padding:6px 14px;border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+@media (max-width:900px){.layout{display:block;padding:0 16px} nav{position:static;width:auto;height:auto;max-height:45vh;border:0;border-bottom:1px solid var(--line)}}
+@media print{:root{--bg:#fff;--fg:#000;--soft:#f3f3f3;--line:#bbb;--accent:#1f4e79;--gate:#fff4d6;--muted:#444} nav,.print{display:none} .layout{display:block;padding:0} body{font-size:11pt} h2{break-before:page} tr,.flow,blockquote{break-inside:avoid} h2,h3,h4{break-after:avoid} .tw{overflow:visible} -webkit-print-color-adjust:exact}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="ניווט"><button class="print" type="button" onclick="window.print()">הדפסה / שמירה כ-PDF</button><a class="l2" href="#h2">מדריך פרויקט והכנה למצגת ולהדגמה חיה</a><a class="l2" href="#h4">1.‏ סקירת הפרויקט</a><a class="l3" href="#h5">1.1‏ משפט פתיחה למצגת (להגיד בעל פה)</a><a class="l3" href="#h6">1.2‏ מה זה RetailAI</a><a class="l3" href="#h7">1.3‏ הבעיה העסקית</a><a class="l3" href="#h8">1.4‏ מי המשתמשים</a><a class="l3" href="#h9">1.5‏ אילו שאלות המערכת עוזרת לענות</a><a class="l3" href="#h10">1.6‏ למה זו מערכת AI מרובת סוכנים ולא &quot;עוד דשבורד&quot;</a><a class="l3" href="#h11">1.7‏ מה המערכת יכולה ומה לא</a><a class="l3" href="#h12">1.8‏ הערך</a><a class="l2" href="#h13">2.‏ הנתונים</a><a class="l3" href="#h14">2.1‏ מקור</a><a class="l3" href="#h15">2.2‏ מה יש בנתונים המקוריים</a><a class="l3" href="#h16">2.3‏ מה אנחנו משתמשים ולמה</a><a class="l3" href="#h17">2.4‏ מושגים</a><a class="l3" href="#h18">2.5‏ שדות הנתונים הנקיים (13 שדות)</a><a class="l3" href="#h19">2.6‏ איך נבחרו 20 המוצרים (T-03)</a><a class="l3" href="#h20">2.7‏ מגבלות הנתונים</a><a class="l3" href="#h21">2.8‏ מכירות בפועל, מכירות חזויות וביקוש אמיתי</a><a class="l3" href="#h22">2.9‏ שמות תצוגה בדויים (D-28)</a><a class="l2" href="#h23">3.‏ איך המערכת עובדת</a><a class="l3" href="#h24">3.1‏ תרשים פשוט</a><a class="l3" href="#h25">3.2‏ CrewAI, Crew, Agent, Tool</a><a class="l3" href="#h26">3.3‏ Crew 1: Data Analyst</a><a class="l3" href="#h27">3.4‏ Crew 2: Data Scientist</a><a class="l3" href="#h28">3.5‏ מי עושה מה: Python מול LLM</a><a class="l3" href="#h29">3.6‏ ה-Flow והמצבים</a><a class="l3" href="#h30">3.7‏ שערי האיכות (Quality Gates)</a><a class="l3" href="#h31">3.8‏ Guardrails, ציטוטים ו-Fallback</a><a class="l3" href="#h32">3.9‏ מה קורה בכישלון</a><a class="l3" href="#h33">3.10‏ איך התוצרים מגיעים לאפליקציה</a><a class="l3" href="#h34">3.11‏ קיים מול מתוכנן</a><a class="l2" href="#h35">4.‏ המסכים באפליקציה</a><a class="l3" href="#h36">4.0‏ רכיב משותף: בוחר הריצה (Pipeline run)</a><a class="l3" href="#h37">4.1‏ Home</a><a class="l3" href="#h38">4.2‏ Data Quality</a><a class="l3" href="#h39">4.3‏ Exploratory Data Analysis</a><a class="l3" href="#h40">4.4‏ Business Insights</a><a class="l3" href="#h41">4.5‏ Forecast</a><a class="l3" href="#h42">4.6‏ Model Evaluation</a><a class="l2" href="#h43">5.‏ כל הגרפים, אחד אחד</a><a class="l3" href="#h44">5.1‏ גרפי Exploratory Data Analysis</a><a class="l3" href="#h55">5.2‏ Business Insights → Demand patterns</a><a class="l3" href="#h56">5.3‏ Forecast</a><a class="l3" href="#h60">5.4‏ Model Evaluation</a><a class="l3" href="#h62">5.5‏ תרשים התהליך (Home)</a><a class="l2" href="#h63">6.‏ Machine Learning ותוצאות התחזית</a><a class="l3" href="#h64">6.1‏ מה זה מודל תחזית</a><a class="l3" href="#h65">6.2‏ שלוש השיטות</a><a class="l3" href="#h66">6.3‏ Features (מאפיינים) — 15</a><a class="l3" href="#h67">6.4‏ Hyperparameters</a><a class="l3" href="#h68">6.5‏ חלוקת הזמן</a><a class="l3" href="#h69">6.6‏ איך מונעים Data Leakage</a><a class="l3" href="#h70">6.7‏ איך נבחר המנצח, ולמה מאמנים מחדש</a><a class="l3" href="#h71">6.8‏ שלושה דברים שונים</a><a class="l3" href="#h72">6.9‏ MAE ו-RMSE</a><a class="l3" href="#h73">6.10‏ התוצאות האמיתיות</a><a class="l3" href="#h74">6.11‏ לפי קבוצת ביקוש (Final test)</a><a class="l3" href="#h75">6.12‏ לפי מוצר</a><a class="l3" href="#h76">6.13‏ למה ציון טוב בעבר לא מבטיח עתיד</a><a class="l2" href="#h77">7.‏ העמקה: Forecast ו-Model Evaluation</a><a class="l3" href="#h78">מה יש ב-Evaluation Report ו-Model Card</a><a class="l3" href="#h79">תמיכה בהחלטות בלי להגזים</a><a class="l2" href="#h80">8.‏ אמינות, שקיפות ו-Responsible AI</a><a class="l3" href="#h81">למה COMPLETED_WITH_WARNINGS אינו כישלון</a><a class="l2" href="#h82">9.‏ מבנה המצגת ו-Live Demo</a><a class="l3" href="#h83">9.1‏ רצף מוצע</a><a class="l3" href="#h84">9.2‏ תסריט Live Demo — כ-5 דקות</a><a class="l2" href="#h85">10.‏ שאלות אפשריות מהמרצה</a><a class="l2" href="#h86">11.‏ פערים, אי-התאמות ומידע חסר</a><a class="l3" href="#h87">11.1‏ אי-התאמות בין תיעוד, דרישות ומימוש</a><a class="l3" href="#h88">11.2‏ מידע שאין לנו</a><a class="l3" href="#h89">11.3‏ מתוכנן, לא קיים</a><a class="l2" href="#h90">12.‏ נספח</a><a class="l3" href="#h91">12.1‏ מילון קצר</a><a class="l3" href="#h92">12.2‏ צילומי מסך</a><a class="l3" href="#h93">12.3‏ מקורות</a></nav>
+<main>
+<h1 id="h1">RetailAI — Multi-Agent Sales Intelligence</h1>
+<h2 id="h2">מדריך פרויקט והכנה למצגת ולהדגמה חיה</h2>
+<p><strong>עודכן:</strong> 2026-12-03 · <strong>מצב הקוד:</strong> <code>dev</code> לאחר PR #51, ובנוסף שמות התצוגה הבדויים (ענף <code>feature/product-names</code>, טרם מוזג) · <strong>ריצה להדגמה:</strong> <code>20261201-134501-fbe260</code></p>
+<blockquote>
+<p><strong>איך לקרוא את המספרים במסמך</strong></p>
+<ul>
+<li><strong>נמדד</strong>: ערך שנלקח מקבצי הריצה <code>20261201-134501-fbe260</code> או מקוד המערכת.</li>
+<li><strong>חושב לצורך המדריך</strong>: סכום פשוט של אותם קבצים, שאינו מוצג כמספר על המסך.</li>
+<li><strong>דוגמה להמחשה</strong>: מספרים מומצאים בכוונה, כדי להסביר מושג.</li>
+<li><strong>מתוכנן</strong>: דבר שעדיין לא נבנה.</li>
+</ul>
+<p><strong>שמות בדויים:</strong> שם החנות ושמות המוצרים, המחלקות והקטגוריות הם <strong>תוויות בדויות או מפושטות לצורכי הדגמה בלבד</strong>. הם אינם שמות של Walmart (ראו 2.9).</p>
+</blockquote>
+<hr />
+<h2 id="h3">תוכן עניינים</h2>
+<ol>
+<li><a href="#s1">סקירת הפרויקט</a></li>
+<li><a href="#s2">הנתונים</a></li>
+<li><a href="#s3">איך המערכת עובדת</a></li>
+<li><a href="#s4">המסכים באפליקציה</a></li>
+<li><a href="#s5">כל הגרפים, אחד אחד</a></li>
+<li><a href="#s6">Machine Learning ותוצאות התחזית</a></li>
+<li><a href="#s7">העמקה: Forecast ו-Model Evaluation</a></li>
+<li><a href="#s8">אמינות, שקיפות ו-Responsible AI</a></li>
+<li><a href="#s9">מבנה המצגת ו-Live Demo</a></li>
+<li><a href="#s10">שאלות אפשריות מהמרצה</a></li>
+<li><a href="#s11">פערים, אי-התאמות ומידע חסר</a></li>
+<li><a href="#s12">נספח: מילון מונחים ורשימת צילומי מסך</a></li>
+</ol>
+<hr />
+<p><a id="s1"></a></p>
+<h2 id="h4">1.‏ סקירת הפרויקט</h2>
+<h3 id="h5">1.1‏ משפט פתיחה למצגת (להגיד בעל פה)</h3>
+<blockquote>
+<p>&quot;דמיינו מנהל חנות שצריך להחליט כמה להזמין מכל מוצר לארבעת השבועות הקרובים. אם יזמין מעט מדי, המדף יתרוקן. אם יזמין יותר מדי, הכסף ייתקע במלאי. RetailAI היא מערכת שלוקחת היסטוריית מכירות, בודקת ומנקה אותה, מסבירה את דפוסי הביקוש, ומייצרת תחזית מכירות ל-28 יום לכל מוצר. את העבודה מתאמים שני צוותים של סוכני AI, אבל כל המספרים מחושבים בקוד Python רגיל, ובדרך יש נקודות בדיקה שעוצרות את התהליך אם משהו לא תקין.&quot;</p>
+</blockquote>
+<h3 id="h6">1.2‏ מה זה RetailAI</h3>
+<p>מערכת לניתוח מכירות קמעונאיות ולחיזוי ביקוש, שנבנתה כפרויקט גמר. היא כוללת:</p>
+<ul>
+<li><strong>Pipeline</strong> (שרשרת עבודה אוטומטית) משלב הנתונים הגולמיים ועד לתחזית ולדוחות.</li>
+<li><strong>שני צוותי סוכנים</strong> (Crews) ב-CrewAI, שלושה סוכנים בכל צוות.</li>
+<li><strong>אפליקציית Streamlit</strong> להצגת התוצאות.</li>
+</ul>
+<h3 id="h7">1.3‏ הבעיה העסקית</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>החלטה</th>
+<th>מה קורה בלי תחזית</th>
+<th>מה תחזית יכולה לעזור</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>כמה להזמין</td>
+<td>מחסור או עודף</td>
+<td>נקודת פתיחה מבוססת נתונים</td>
+</tr>
+<tr>
+<td>תכנון משמרות</td>
+<td>עומס לא צפוי</td>
+<td>זיהוי ימים עמוסים (למשל סוף שבוע)</td>
+</tr>
+<tr>
+<td>מעקב אחרי מוצרים</td>
+<td>מוצרים חלשים &quot;נעלמים&quot; בממוצע</td>
+<td>פירוט לפי מוצר וקבוצת ביקוש</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h8">1.4‏ מי המשתמשים</h3>
+<ul>
+<li><strong>מנהל/ת חנות או קטגוריה</strong>: רוצה להבין ביקוש ולראות תחזית.</li>
+<li><strong>אנליסט/ית</strong>: רוצה לבדוק איכות נתונים ודיוק מודל.</li>
+<li><strong>בודק/ת או מרצה</strong>: רוצה לראות איך המספרים נוצרו ואילו בדיקות עברו.</li>
+</ul>
+<h3 id="h9">1.5‏ אילו שאלות המערכת עוזרת לענות</h3>
+<ol>
+<li>האם הנתונים תקינים?</li>
+<li>אילו מוצרים וקטגוריות נמכרים יותר?</li>
+<li>אילו ימים וחודשים חזקים?</li>
+<li>כמה צפוי להימכר ב-28 הימים הבאים?</li>
+<li>כמה אפשר לסמוך על התחזית, ואיפה היא חלשה?</li>
+</ol>
+<h3 id="h10">1.6‏ למה זו מערכת AI מרובת סוכנים ולא &quot;עוד דשבורד&quot;</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>דשבורד רגיל (BI)</th>
+<th>RetailAI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>מציג נתונים שכבר הוכנו</td>
+<td>מריץ את כל התהליך: בדיקה, ניקוי, ניתוח, אימון, הערכה</td>
+</tr>
+<tr>
+<td>אין בדיקה שהנתונים תקינים לפני שימוש</td>
+<td>שערי איכות (Gates) עוצרים את התהליך</td>
+</tr>
+<tr>
+<td>הטקסט נכתב על ידי אדם</td>
+<td>סוכנים כותבים הסברים, ובודק אוטומטי מוודא שכל מספר מצוטט ממקור מחושב</td>
+</tr>
+<tr>
+<td>בדרך כלל אין תחזית</td>
+<td>אימון והשוואה של מודלים, ותחזית ל-28 יום</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>חשוב להיות הוגנים:</strong> הסוכנים לא &quot;מחשבים&quot; ולא &quot;בוחרים מודל&quot;. הם מפעילים כלים, קוראים תוצאות ומסבירים אותן. זו החלטה מכוונת.</p>
+<h3 id="h11">1.7‏ מה המערכת יכולה ומה לא</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>יכולה (קיים)</th>
+<th>לא יכולה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>לבדוק ולנקות נתוני M5 של חנות אחת</td>
+<td>לדעת כמה לקוחות רצו לקנות ולא מצאו מוצר</td>
+</tr>
+<tr>
+<td>להפיק ניתוח (EDA) ותובנות</td>
+<td>להוכיח סיבתיות (&quot;SNAP <strong>גרם</strong> לעלייה&quot;)</td>
+</tr>
+<tr>
+<td>לאמן ולהשוות מודלים ולחזות 28 יום</td>
+<td>להבטיח שהתחזית תתממש</td>
+</tr>
+<tr>
+<td>להציג תוצאות באפליקציה ולהוריד את קובץ התחזית</td>
+<td>להזמין מלאי, להפעיל מבצעים או להריץ את עצמה מתוך האפליקציה</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h12">1.8‏ הערך</h3>
+<ul>
+<li><strong>תהליך אחיד וניתן לשחזור</strong> מנתונים גולמיים לתחזית.</li>
+<li><strong>שקיפות</strong>: לכל ריצה יש דוח, יומן ו&quot;תעודת זהות&quot; (manifest).</li>
+<li><strong>שיפור מדיד מול שיטה פשוטה</strong>: במבחן הסופי השגיאה הממוצעת (MAE) נמוכה ב-18.4% משל שיטת ההשוואה (פירוט בפרק 6).</li>
+</ul>
+<p>אין לנו מדידה של חיסכון כספי או של שיפור בניהול מלאי, ולכן לא טוענים לכך.</p>
+<hr />
+<p><a id="s2"></a></p>
+<h2 id="h13">2.‏ הנתונים</h2>
+<h3 id="h14">2.1‏ מקור</h3>
+<p>תחרות Kaggle בשם <strong>M5 Forecasting - Accuracy</strong>, עם נתוני מכירות של רשת Walmart. השימוש מותר למטרות לימוד, בתנאים (החלטה <strong>T-04</strong>): כל מפתח מוריד עותק משלו, הנתונים לא מועלים ל-Git, ובדשבורד ובמצגת מציגים רק סיכומים, גרפים, מדדים ותחזיות.</p>
+<h3 id="h15">2.2‏ מה יש בנתונים המקוריים</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>קובץ</th>
+<th>תוכן</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sales_train_evaluation.csv</code></td>
+<td>כמה יחידות נמכרו מכל מוצר בכל יום (עמודה לכל יום: <code>d_1</code>, <code>d_2</code>...)</td>
+</tr>
+<tr>
+<td><code>calendar.csv</code></td>
+<td>תאריך לכל יום, אירועים, ימי SNAP</td>
+</tr>
+<tr>
+<td><code>sell_prices.csv</code></td>
+<td>מחיר שבועי לכל מוצר בחנות</td>
+</tr>
+</tbody>
+</table></div>
+<p>בחנות Westside Market (<code>CA_1</code>) יש <strong>3,049 מוצרים</strong> (נמדד בבדיקת הנתונים).</p>
+<h3 id="h16">2.3‏ מה אנחנו משתמשים ולמה</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>מאפיין</th>
+<th>בחירה</th>
+<th>סיבה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>חנות</td>
+<td>אחת: Westside Market (<code>CA_1</code>), בקליפורניה</td>
+<td>היקף שאפשר לבצע ולהסביר היטב</td>
+</tr>
+<tr>
+<td>מוצרים</td>
+<td>20</td>
+<td>תת-קבוצה מייצגת, זמן ריצה ועלות סבירים</td>
+</tr>
+<tr>
+<td>תקופה</td>
+<td>2011-01-29 עד 2016-05-22 (ימים 1 עד 1941)</td>
+<td>כל ההיסטוריה הזמינה</td>
+</tr>
+<tr>
+<td>אופק תחזית</td>
+<td>28 יום: 2016-05-23 עד 2016-06-19 (ימים 1942 עד 1969)</td>
+<td>ארבעה שבועות</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h17">2.4‏ מושגים</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>מושג</th>
+<th>הסבר פשוט</th>
+<th>דוגמה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Store</strong></td>
+<td>חנות</td>
+<td><code>CA_1</code>, מוצגת כ-Westside Market (שם בדוי)</td>
+</tr>
+<tr>
+<td><strong>Product / item</strong></td>
+<td>מוצר בודד. בנתונים יש רק מזהה אנונימי; השם באפליקציה בדוי</td>
+<td>Salted Crackers (<code>FOODS_3_234</code>)</td>
+</tr>
+<tr>
+<td><strong>Category</strong></td>
+<td>משפחת מוצרים רחבה</td>
+<td><code>FOODS</code>, <code>HOBBIES</code>, <code>HOUSEHOLD</code></td>
+</tr>
+<tr>
+<td><strong>Department</strong></td>
+<td>תת-משפחה בתוך קטגוריה</td>
+<td><code>FOODS_3</code></td>
+</tr>
+<tr>
+<td><strong>Demand group</strong></td>
+<td>רמת ביקוש שאנחנו הגדרנו</td>
+<td><code>high</code> / <code>medium</code> / <code>low</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h18">2.5‏ שדות הנתונים הנקיים (13 שדות)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>שדה</th>
+<th>משמעות</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>date</code></td>
+<td>תאריך</td>
+</tr>
+<tr>
+<td><code>store_id</code></td>
+<td>חנות</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>מוצר</td>
+</tr>
+<tr>
+<td><code>dept_id</code></td>
+<td>מחלקה</td>
+</tr>
+<tr>
+<td><code>cat_id</code></td>
+<td>קטגוריה</td>
+</tr>
+<tr>
+<td><code>state_id</code></td>
+<td>מדינה בארה&quot;ב</td>
+</tr>
+<tr>
+<td><code>units_sold</code></td>
+<td>יחידות שנמכרו ביום (מה שאנחנו חוזים)</td>
+</tr>
+<tr>
+<td><code>sell_price</code></td>
+<td>מחיר שבועי</td>
+</tr>
+<tr>
+<td><code>wm_yr_wk</code></td>
+<td>מספר השבוע של Walmart</td>
+</tr>
+<tr>
+<td><code>event_name_1</code></td>
+<td>שם אירוע בלוח (אם יש)</td>
+</tr>
+<tr>
+<td><code>event_type_1</code></td>
+<td>סוג אירוע: Cultural, National, Religious, Sporting</td>
+</tr>
+<tr>
+<td><code>snap</code></td>
+<td>האם זה יום תשלום SNAP בקליפורניה (תוכנית סיוע במזון)</td>
+</tr>
+<tr>
+<td><code>store_closed</code></td>
+<td>החנות סגורה (25 בדצמבר)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h19">2.6‏ איך נבחרו 20 המוצרים (T-03)</h3>
+<ol>
+<li>משתמשים <strong>רק בתקופת האימון</strong> (ימים 1 עד 1885), כדי שהמבחן לא ישפיע על הבחירה.</li>
+<li>מוצר כשיר אם יש לו לפחות 365 ימי היסטוריה, לכל היותר 80% ימים בלי מכירות, וכיסוי מחירים של 95% לפחות.</li>
+<li>מתוך 3,049: 23 נפסלו על היסטוריה קצרה, 501 על דלילות, ונשארו <strong>2,528</strong>.</li>
+<li>מדרגים לפי ממוצע מכירות יומי ומחלקים לשלוש קבוצות שוות.</li>
+<li>מכל קבוצה בוחרים בפיזור קבוע (בלי אקראיות): <strong>7 high, 7 medium, 6 low</strong>.</li>
+</ol>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>קבוצה</th>
+<th>מוצרים</th>
+<th>טווח ממוצע יומי בכלל המוצרים הכשירים</th>
+<th>ממוצע בפועל של הנבחרים (EDA)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>high</td>
+<td>7</td>
+<td>1.38 עד 66.7</td>
+<td>3.93 יחידות למוצר ליום</td>
+</tr>
+<tr>
+<td>medium</td>
+<td>7</td>
+<td>0.66 עד 1.38</td>
+<td>0.96</td>
+</tr>
+<tr>
+<td>low</td>
+<td>6</td>
+<td>0.23 עד 0.66</td>
+<td>0.44</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>הערה חשובה:</strong> &quot;high&quot; אצלנו הוא יחסי למוצרים הכשירים בחנות. מוצר high יכול למכור בממוצע 1.5 יחידות ביום בלבד.</p>
+<h3 id="h20">2.7‏ מגבלות הנתונים</h3>
+<ul>
+<li>חנות אחת ו-20 מוצרים: אי אפשר להכליל.</li>
+<li>הרבה <strong>ימים עם אפס מכירות</strong> (intermittent demand).</li>
+<li><strong>אין נתוני מלאי או חוסרים.</strong></li>
+<li>אין שדה של מבצעים או קופונים. שינוי מחיר אינו &quot;מבצע&quot;.</li>
+<li>הנתונים היסטוריים (עד 2016).</li>
+</ul>
+<h3 id="h21">2.8‏ מכירות בפועל, מכירות חזויות וביקוש אמיתי</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>מושג</th>
+<th>מה זה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Actual sales</strong></td>
+<td>כמה נמכר בפועל</td>
+</tr>
+<tr>
+<td><strong>Predicted sales</strong></td>
+<td>כמה המודל מעריך שיימכר</td>
+</tr>
+<tr>
+<td><strong>Customer demand</strong></td>
+<td>כמה לקוחות <strong>רצו</strong> לקנות</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>דוגמה להמחשה:</strong> אם ביום מסוים נמכרו 0 יחידות, ייתכן שאף אחד לא רצה, וייתכן שהמדף היה ריק. בלי נתוני מלאי אי אפשר להבדיל. לכן המערכת חוזה <strong>מכירות</strong>, לא ביקוש.</p>
+<h3 id="h22">2.9‏ שמות תצוגה בדויים (D-28)</h3>
+<p>M5 אנונימי: אין בו שמות חנויות או מוצרים. כדי שהמסכים יהיו קריאים, הוספנו שמות <strong>בדויים לצורכי הדגמה בלבד</strong>.</p>
+<p><strong>חנות:</strong> Westside Market (CA_1)</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>קטגוריה (קוד מקורי)</th>
+<th>מחלקה (שם בדוי)</th>
+<th>מוצרים</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Food (FOODS)</td>
+<td>Breakfast (FOODS_1)</td>
+<td>Corn Flakes (<code>FOODS_1_015</code>), Oat Granola (<code>FOODS_1_162</code>)</td>
+</tr>
+<tr>
+<td>Food (FOODS)</td>
+<td>Pantry (FOODS_2)</td>
+<td>Penne Pasta (<code>FOODS_2_007</code>), Basmati Rice (<code>FOODS_2_107</code>), Tomato Pasta Sauce (<code>FOODS_2_179</code>), Canned Chickpeas (<code>FOODS_2_189</code>)</td>
+</tr>
+<tr>
+<td>Food (FOODS)</td>
+<td>Everyday grocery (FOODS_3)</td>
+<td>Whole Milk (<code>FOODS_3_060</code>), Sliced Sandwich Bread (<code>FOODS_3_190</code>), Plain Yogurt (<code>FOODS_3_208</code>), Salted Crackers (<code>FOODS_3_234</code>), Orange Juice (<code>FOODS_3_427</code>), Cheddar Cheese Slices (<code>FOODS_3_433</code>), Chocolate Chip Cookies (<code>FOODS_3_488</code>)</td>
+</tr>
+<tr>
+<td>Household (HOUSEHOLD)</td>
+<td>Cleaning &amp; disposables (HOUSEHOLD_1)</td>
+<td>All-Purpose Cleaner (<code>HOUSEHOLD_1_091</code>), Dish Soap (<code>HOUSEHOLD_1_180</code>), Paper Towels (<code>HOUSEHOLD_1_299</code>), Trash Bags (<code>HOUSEHOLD_1_494</code>)</td>
+</tr>
+<tr>
+<td>Household (HOUSEHOLD)</td>
+<td>Pharmacy &amp; personal care (HOUSEHOLD_2)</td>
+<td>Adhesive Bandages (<code>HOUSEHOLD_2_003</code>), Cotton Swabs (<code>HOUSEHOLD_2_219</code>)</td>
+</tr>
+<tr>
+<td>Hobbies (HOBBIES)</td>
+<td>Arts &amp; crafts (HOBBIES_1)</td>
+<td>Acrylic Paint Set (<code>HOBBIES_1_002</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>כלל</th>
+<th>פירוט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>מה בדוי</td>
+<td>שם החנות, שמות המוצרים ונושאי המחלקות (כולל Pharmacy &amp; personal care). שמות שלוש הקטגוריות הם צורה קריאה של קודי M5</td>
+</tr>
+<tr>
+<td>מה לא השתנה</td>
+<td>מזהים, קטגוריות, נתונים, מאפיינים, מודלים, תחזיות, מדדים, דוחות, ציטוטים וקבצי הורדה</td>
+</tr>
+<tr>
+<td>איפה זה מוגדר</td>
+<td>במקום אחד: <code>app/product_names.py</code>. קוד תחת <code>src/</code> לא משתמש בו, ולכן הסוכנים לא רואים שמות</td>
+</tr>
+<tr>
+<td>מזהה לא מוכר</td>
+<td>מוצג כמו שהוא</td>
+</tr>
+<tr>
+<td>מה אסור</td>
+<td>להסיק משהו מהשם (עונתיות, מחיר, סוג לקוח). אף מוצר לא &quot;עבר קטגוריה&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>משפט להצגה:</strong></p>
+<blockquote>
+<p>&quot;הנתונים של Walmart אנונימיים. כדי שיהיה נוח לקרוא, נתנו לחנות ולמוצרים שמות בדויים. המספרים, המודל והקבצים עובדים רק עם המזהים המקוריים.&quot;</p>
+</blockquote>
+<hr />
+<p><a id="s3"></a></p>
+<h2 id="h23">3.‏ איך המערכת עובדת</h2>
+<h3 id="h24">3.1‏ תרשים פשוט</h3>
+<div class="flow" role="img" aria-label="תרשים התהליך"><div class="step">קבצי M5 במחשב המקומי</div><div class="arrow">↓</div><div class="gate">בדיקת קליטה<br><small>11 בדיקות</small></div><div class="arrow">↓</div><div class="step crew">צוות 1: Data Analyst<br><small>בודק, מנקה, מנתח</small></div><div class="arrow">↓</div><div class="gate"><bdi>Gate 1</bdi><br><small>7 בדיקות</small></div><div class="arrow">↓</div><div class="step crew">צוות 2: Data Scientist<br><small>מכין מאפיינים, מאמן, מעריך</small></div><div class="arrow">↓</div><div class="gate"><bdi>Gate 2</bdi><br><small>14 בדיקות</small></div><div class="arrow">↓</div><div class="step app">אפליקציית Streamlit</div><div class="fail">כישלון באחד השערים → הריצה נעצרת: FAILED</div></div>
+<h3 id="h25">3.2‏ CrewAI, Crew, Agent, Tool</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>מושג</th>
+<th>הסבר</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>LLM</strong></td>
+<td>מודל שפה (אצלנו <code>gpt-4.1-mini</code> של OpenAI)</td>
+</tr>
+<tr>
+<td><strong>Agent</strong></td>
+<td>&quot;תפקיד&quot; שמופעל על ידי ה-LLM, עם מטרה וכלים</td>
+</tr>
+<tr>
+<td><strong>Tool</strong></td>
+<td>פונקציית Python שהסוכן יכול להפעיל</td>
+</tr>
+<tr>
+<td><strong>Crew</strong></td>
+<td>צוות סוכנים שעובדים לפי סדר</td>
+</tr>
+<tr>
+<td><strong>Flow</strong></td>
+<td>המנצח: קובע את הסדר, בודק בין השלבים ועוצר בכישלון</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h26">3.3‏ Crew 1: Data Analyst</h3>
+<p>מטרה: להפוך נתונים גולמיים לנתונים נקיים, ניתוח, תובנות וחוזה נתונים.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>סוכן</th>
+<th>אחריות</th>
+<th>קלט</th>
+<th>כלים</th>
+<th>מה ה-LLM מחליט</th>
+<th>פלט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Data Validator</strong></td>
+<td>לבדוק שהקבצים שלמים ותקינים</td>
+<td>קבצי M5 והגדרת ההיקף</td>
+<td><code>validate_raw_data</code></td>
+<td>להפעיל את הכלי ולהסביר ממצאים</td>
+<td><code>quality_report.json</code></td>
+</tr>
+<tr>
+<td><strong>Data Cleaner</strong></td>
+<td>לנקות לפי כללים קבועים</td>
+<td>הקבצים הגולמיים</td>
+<td><code>build_clean_data</code></td>
+<td>להפעיל ולתעד (לא ממציא כללים)</td>
+<td><code>clean_data.csv</code>, <code>cleaning_log.json</code></td>
+</tr>
+<tr>
+<td><strong>Business Analyst</strong></td>
+<td>ניתוח, תובנות וחוזה נתונים</td>
+<td>הנתונים הנקיים</td>
+<td><code>run_eda</code>, <code>write_dataset_contract</code>, <code>save_insights</code></td>
+<td><strong>לנסח</strong> את התובנות, עם ציטוט לכל מספר</td>
+<td><code>eda_report.html</code>, <code>eda_summary.json</code>, <code>insights.md</code>, <code>dataset_contract.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h27">3.4‏ Crew 2: Data Scientist</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>סוכן</th>
+<th>אחריות</th>
+<th>קלט</th>
+<th>כלים</th>
+<th>מה ה-LLM מחליט</th>
+<th>פלט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Feature Engineer</strong></td>
+<td>להכין &quot;מאפיינים&quot; למודל</td>
+<td>נתונים נקיים ולוח שנה</td>
+<td><code>build_features</code></td>
+<td>להפעיל ולדווח</td>
+<td><code>features.csv</code>, <code>contract_recheck.json</code></td>
+</tr>
+<tr>
+<td><strong>Model Trainer</strong></td>
+<td>לאמן ולבחור מודל</td>
+<td><code>features.csv</code></td>
+<td><code>train_models</code> (בלי פרמטרים)</td>
+<td><strong>לא</strong> בוחר מודל ולא היפר-פרמטרים; מדווח</td>
+<td><code>model.joblib</code>, <code>metrics.json</code>, <code>test_forecast.csv</code>, <code>forecast.csv</code></td>
+</tr>
+<tr>
+<td><strong>Model Evaluator</strong></td>
+<td>להסביר את התוצאות</td>
+<td>עובדות ממוספרות מתוך <code>metrics.json</code></td>
+<td><code>get_evaluation_facts</code>, <code>save_evaluation_narrative</code></td>
+<td><strong>לכתוב</strong> סיכום ופרשנות קצרים</td>
+<td><code>evaluation_report.md</code>, <code>model_card.md</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h28">3.5‏ מי עושה מה: Python מול LLM</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Python (דטרמיניסטי: אותו קלט נותן אותה תוצאה)</th>
+<th>LLM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>בדיקות, ניקוי, כל החישובים והסטטיסטיקה</td>
+<td>להחליט להפעיל כלי ולקרוא תוצאה</td>
+</tr>
+<tr>
+<td>בניית מאפיינים, אימון, בחירת מודל, מדדים</td>
+<td>לנסח הסברים בשפה טבעית</td>
+</tr>
+<tr>
+<td>בדיקת ציטוטים, שערים, תקציב</td>
+<td>לתקן טקסט שנדחה</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>למה ככה?</strong> מודל שפה עלול לטעות בחשבון או &quot;להמציא&quot;. כשהמספרים מגיעים רק מקוד, אפשר לבדוק ולשחזר אותם. ה-LLM תורם במקום שבו הוא חזק: ניסוח.</p>
+<h3 id="h29">3.6‏ ה-Flow והמצבים</h3>
+<p><code>PENDING → INGESTED → ANALYST_DONE → CONTRACT_OK → SCIENTIST_DONE → FORECAST_OK → COMPLETED / COMPLETED_WITH_WARNINGS</code>, ובכל כישלון <code>FAILED</code>. אי אפשר לדלג על שלב.</p>
+<h3 id="h30">3.7‏ שערי האיכות (Quality Gates)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>שער</th>
+<th>מה בודק (בריצה שלנו)</th>
+<th>אם נכשל</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ingestion</strong> (11 בדיקות)</td>
+<td>קבצים, עמודות, לוח שנה, ימים, מזהים, כמויות, מחירים, מוצרי ההיקף, ימי אפס</td>
+<td>שום סוכן לא מופעל</td>
+</tr>
+<tr>
+<td><strong>Gate 1</strong> (7 בדיקות)</td>
+<td>תוצרי צוות 1 קיימים ושייכים לריצה; <strong>החוזה נבדק מחדש</strong> מול הנתונים הנקיים</td>
+<td>צוות 2 לא מתחיל</td>
+</tr>
+<tr>
+<td><strong>Gate 2</strong> (14 בדיקות)</td>
+<td>קבצי התחזית שלמים ואי-שליליים; המדדים מחושבים מחדש; המבחן לא שימש לאימון ונוקד פעם אחת; קבצי צוות 1 לא שונו</td>
+<td>הריצה FAILED</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h31">3.8‏ Guardrails, ציטוטים ו-Fallback</h3>
+<ul>
+<li><strong>Citation check</strong>: כל מספר בטקסט של סוכן חייב להיות עובדה מחושבת עם מזהה, למשל <code>[F10]</code>. בטקסט ההערכה חייבים גם להזכיר את המודל, המדד והתקופה הנכונים.</li>
+<li><strong>עד 3 ניסיונות.</strong> אם כולם נדחים, נשמר טקסט <strong>תבנית</strong> שנכתב על ידי Python ומסומן בבירור כ-<strong>Fallback</strong>.</li>
+<li><strong>תקציב LLM</strong>: מגבלת קריאות ו-tokens לכל ריצה.</li>
+</ul>
+<p><strong>דוגמה אמיתית:</strong> בריצה שלנו סוכן ה-Business Analyst נדחה שלוש פעמים (22, 10 ואז 5 בעיות): איגוד כמה מספרים תחת ציטוט אחד, מספרים בלי ציטוט, ואחוזים שחישב בעצמו. המערכת שמרה תובנות תבנית וסיימה ב-<code>COMPLETED_WITH_WARNINGS</code>. סוכן ה-Model Evaluator עבר בניסיון השני.</p>
+<h3 id="h32">3.9‏ מה קורה בכישלון</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>מה נכשל</th>
+<th>תוצאה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>טקסט של סוכן</td>
+<td>תבנית Fallback ואזהרה; הריצה יכולה להסתיים</td>
+</tr>
+<tr>
+<td>שער</td>
+<td><code>FAILED</code>, השלבים הבאים לא רצים, והסיבה נרשמת</td>
+</tr>
+<tr>
+<td>חריגה מתקציב</td>
+<td>הקריאה הבאה נחסמת והסיבה נרשמת</td>
+</tr>
+<tr>
+<td>תחזית של ריצה שנכשלה</td>
+<td>מסך Forecast <strong>לא מציג ולא מאפשר להוריד</strong> אותה</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h33">3.10‏ איך התוצרים מגיעים לאפליקציה</h3>
+<p>כל ריצה כותבת לתיקייה <code>artifacts/runs/&lt;run_id&gt;/</code>. האפליקציה <strong>רק קוראת</strong> קבצים: היא לא מאמנת, לא קוראת ל-LLM ולא טוענת את <code>model.joblib</code>. התיקייה מקומית ואינה ב-Git.</p>
+<p><strong>שמונת התוצרים העיקריים:</strong> <code>clean_data.csv</code>, <code>eda_report.html</code>, <code>insights.md</code>, <code>dataset_contract.json</code>, <code>features.csv</code>, <code>model.joblib</code>, <code>evaluation_report.md</code>, <code>model_card.md</code>.</p>
+<h3 id="h34">3.11‏ קיים מול מתוכנן</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>קיים</th>
+<th><strong>לא נבנה (מתוכנן)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>שני צוותים, Flow, שלושה שערים</td>
+<td><strong>Agent 7</strong> (ממליץ עסקי) — אופציונלי</td>
+</tr>
+<tr>
+<td>6 מסכים באפליקציה</td>
+<td><strong>RAG</strong> (שליפת ידע ממסמכים) — אופציונלי</td>
+</tr>
+<tr>
+<td>manifest, דוח Flow ויומן לכל ריצה</td>
+<td><strong>Supabase</strong> (מסד נתונים בענן) — אופציונלי</td>
+</tr>
+<tr>
+<td>שמות תצוגה בדויים לחנות ולמוצרים (D-28)</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>מסך <strong>Run History / Logs</strong> (דרישת חובה שעוד לא נבנתה)</td>
+</tr>
+<tr>
+<td></td>
+<td>כפתור הפעלת ריצה מהאפליקציה, CI אוטומטי</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<p><a id="s4"></a></p>
+<h2 id="h35">4.‏ המסכים באפליקציה</h2>
+<p><strong>הפעלה:</strong> <code>uv run streamlit run app/streamlit_app.py</code>
+<strong>ניווט (סרגל צד):</strong> Overview: <strong>Home</strong> · Data: <strong>Data Quality</strong>, <strong>Exploratory Data Analysis</strong>, <strong>Business Insights</strong> · Forecasting: <strong>Forecast</strong>, <strong>Model Evaluation</strong>.</p>
+<h3 id="h36">4.0‏ רכיב משותף: בוחר הריצה (Pipeline run)</h3>
+<p>רשימה בסרגל הצד. כל שורה: תאריך ושעה (UTC) וסטטוס. בריצה שנעשתה ב-Flow הסטטוס נלקח מדוח ה-Flow, כך שריצה שנכשלה בשלב מאוחר לא מופיעה כ-completed. ברירת המחדל היא הריצה ה-<code>completed</code> החדשה ביותר. מתחתיה <code>Run id</code>. לבחור: <strong>2026-12-01 13:45 UTC · completed</strong>.</p>
+<p><strong>בתחתית סרגל הצד, בכל מסך:</strong> הערה באנגלית ששמות החנות והמוצרים בדויים, לצורכי הדגמה בלבד, ואינם של Walmart, ושהמזהים המקוריים מוצגים לידם.</p>
+<hr />
+<h3 id="h37">4.1‏ Home</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>נושא</th>
+<th>פירוט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>מטרה</strong></td>
+<td>להסביר את המערכת ולהראות מה קרה בריצה</td>
+</tr>
+<tr>
+<td><strong>שאלה עסקית</strong></td>
+<td>&quot;האם אפשר לסמוך על הריצה הזו, וכמה היא עלתה?&quot;</td>
+</tr>
+<tr>
+<td><strong>מקור</strong></td>
+<td><code>config/data_scope.json</code>, <code>flow_report.json</code>, <code>crew1_report.json</code>, <code>crew2_report.json</code>, רשימת קבצים בתיקיית הריצה</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>מה רואים, לפי הסדר:</strong></p>
+<ol>
+<li>כותרת <strong>RetailAI: sales intelligence</strong> ופסקת הסבר.</li>
+<li><strong>תרשים התהליך</strong>: קבצי M5 → Crew 1 → Gate 1 → Crew 2 → Gate 2 → האפליקציה (קו מקווקו: תוצרי צוות 1 מוצגים גם ישירות).</li>
+<li><strong>Data scope</strong>: <strong>Store</strong> Westside Market (<code>CA_1</code>), <strong>Products</strong> 20, <strong>Forecast horizon</strong> 28 days, ושורת הסבר על קבוצות הביקוש והחלוקה לתקופות.</li>
+<li><strong>Product names (synthetic)</strong> (נפתח בלחיצה): כל 20 המוצרים עם שם, מזהה, קטגוריה, מחלקה וקבוצת ביקוש.</li>
+<li><strong>Selected run → Flow</strong>: הודעה צהובה &quot;The Flow ended COMPLETED_WITH_WARNINGS and Gate 2 passed.&quot;; טבלת <strong>Gate / Result</strong> (ingestion, gate1, gate2: ✅ pass); ושורת אזהרה על ה-Fallback של התובנות.</li>
+<li><strong>Crew 1: Data Analyst</strong> ו-<strong>Crew 2: Data Scientist</strong>, באותה תבנית: סטטוס, מי כתב את הטקסט, קריאות LLM ו-tokens מול המכסה, סיבת Fallback ו-<strong>Problems recorded</strong> אם יש.</li>
+<li><strong>Total Flow usage</strong>: סך הקריאות וה-tokens מול תקציב ה-Flow המקורי, היתרה, וטבלה לפי צוות.</li>
+<li><strong>Crew 1 outputs</strong> ו-<strong>Crew 2 outputs</strong>: טבלאות File / What it is / Present.</li>
+<li><strong>Run the pipeline</strong>: פקודות להרצה (אין כפתור).</li>
+</ol>
+<p><strong>דוגמה אמיתית:</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Crew 1</th>
+<th>Crew 2</th>
+<th>סך ה-Flow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>סטטוס</td>
+<td>completed</td>
+<td>completed</td>
+<td>COMPLETED_WITH_WARNINGS</td>
+</tr>
+<tr>
+<td>נכתב על ידי</td>
+<td>Template (fallback)</td>
+<td>Model Evaluator agent</td>
+<td></td>
+</tr>
+<tr>
+<td>LLM calls</td>
+<td>9 / 40</td>
+<td>8 / 31</td>
+<td>17 / 40</td>
+</tr>
+<tr>
+<td>LLM tokens</td>
+<td>44,483 / 150,000</td>
+<td>13,341 / 105,517</td>
+<td>57,824 / 150,000</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>פרשנות:</strong> צהוב = הצליח עם הערה. צוות 2 קיבל בדיוק את <strong>מה שנשאר</strong> אחרי צוות 1 (31 קריאות, 105,517 tokens). נתון שלא תועד מוצג כ-&quot;not recorded&quot; ולא כאפס. צוות לא מוצג בירוק אם הריצה נכשלה אחריו.
+<strong>ערך עסקי:</strong> לפני שמסתמכים על תחזית, רואים שהבדיקות עברו, ורואים את צריכת ה-AI.
+<strong>מה לא להסיק:</strong> &quot;pass&quot; אומר שהבדיקות שהוגדרו עברו, לא שהתחזית תתממש.
+<strong>בהדגמה:</strong> תרשים התהליך, טבלת השערים, שני הצוותים והסך הכולל.
+<strong>טקסט להקראה:</strong></p>
+<blockquote>
+<p>&quot;זה מסך הפתיחה. החנות מוצגת בשם בדוי, Westside Market, ליד המזהה המקורי. שלושת שערי הבדיקה עברו. יש אזהרה אחת: הסוכן שכותב תובנות לא עבר את בודק הציטוטים, ולכן מוצג טקסט תבנית. כל הריצה השתמשה ב-17 קריאות מתוך 40.&quot;</p>
+</blockquote>
+<hr />
+<h3 id="h38">4.2‏ Data Quality</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>נושא</th>
+<th>פירוט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>מטרה</strong></td>
+<td>שקיפות על בדיקה וניקוי</td>
+</tr>
+<tr>
+<td><strong>שאלה עסקית</strong></td>
+<td>&quot;האם הנתונים ראויים לשימוש?&quot;</td>
+</tr>
+<tr>
+<td><strong>מקור</strong></td>
+<td><code>quality_report.json</code>, <code>cleaning_log.json</code>, <code>dataset_contract.json</code>, <code>contract_check.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>מה רואים ודוגמאות אמיתיות:</strong></p>
+<p><strong>1. Validation of the raw M5 files</strong> — Validation status: <strong>pass</strong>, Store Westside Market (<code>CA_1</code>). מדדים: <strong>Checks 11 · Passed 10 · Warnings 1 · Failed 0</strong>. טבלה: Check / Status / Blocking / Result. האזהרה: 5 ימים בלי מכירות בכל החנות (25 בדצמבר, 2011 עד 2015). אזהרה לא חוסמת.</p>
+<p><strong>2. Cleaning (rules T-13)</strong> — <strong>Rows in 38,820</strong> (20 מוצרים × 1941 ימים), <strong>Rows out 31,278</strong>, תקופה 2011-01-29 עד 2016-05-22.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>פעולה</th>
+<th>תוצאה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Drop rows before each item's first sale</td>
+<td>7,542 שורות הוסרו (לפני שהמוצר נמכר לראשונה)</td>
+</tr>
+<tr>
+<td>Flag store-closure days (25 December)</td>
+<td>85 שורות סומנו ב-5 תאריכים; באף אחת לא היו מכירות</td>
+</tr>
+<tr>
+<td>Check prices (never imputed)</td>
+<td>0 מחירים חסרים מתוך 31,278 שורות</td>
+</tr>
+</tbody>
+</table></div>
+<p>בלחיצה: <strong>First sale and rows dropped per product</strong>, עם עמודות <strong>Product</strong> ו-<strong>Product ID</strong>.</p>
+<p><strong>3. Fields and missing values (dataset contract)</strong> — טבלת 13 השדות (Field, Type, Description, Allowed values / range, Missing values), ולצדה <strong>Assumptions</strong> ו-<strong>Limitations</strong>.</p>
+<p>מתחת ל-Limitations מופיעה שורה שמסבירה ש-<code>CA_1</code> בטקסט החוזה הוא Westside Market. טקסט החוזה עצמו לא משתנה, ורשימת הערכים המותרים נשארת עם מזהים.</p>
+<p><strong>4. Gate 1: clean data against the contract</strong> — Contract check: <strong>pass</strong>, 9 כללים (עמודות, טיפוסים, ערכים חסרים, ערכים מותרים, טווחים, מפתחות ייחודיים, רצף תאריכים, אין תאריכים עתידיים, מיון).</p>
+<p><strong>פרשנות:</strong> &quot;חוזה נתונים&quot; הוא רשימת הבטחות על הנתונים. צוות 2 עובד רק אם כולן מתקיימות.
+<strong>ערך עסקי:</strong> מונע תחזית על נתונים שבורים.
+<strong>מה לא להסיק:</strong> נתונים תקינים טכנית אינם בהכרח שלמים עסקית (אין מלאי).
+<strong>בהדגמה:</strong> להראות את ארבעת המדדים, את טבלת הניקוי ואת ה-pass של Gate 1.
+<strong>טקסט:</strong></p>
+<blockquote>
+<p>&quot;לפני שמודל נוגע בנתונים, בודקים אותם. 11 בדיקות, אזהרה אחת על ימי סגירה. הסרנו שורות מלפני שהמוצר בכלל נמכר, ולא המצאנו אף ערך חסר.&quot;</p>
+</blockquote>
+<hr />
+<h3 id="h39">4.3‏ Exploratory Data Analysis</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>נושא</th>
+<th>פירוט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>מטרה</strong></td>
+<td>להבין את הנתונים לפני מידול</td>
+</tr>
+<tr>
+<td><strong>שאלה עסקית</strong></td>
+<td>&quot;איך מתנהגות המכירות, ואילו מוצרים בולטים?&quot;</td>
+</tr>
+<tr>
+<td><strong>מקור</strong></td>
+<td><code>eda_report.html</code> ו-<code>eda_summary.json</code>, שנוצרו ב-Python בלבד</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>מה רואים, לפי הסדר:</strong></p>
+<ol>
+<li>שורת הסבר: תקופת אימון בלבד (2011-01-29 עד 2016-03-27); הבדלים הם קשרים, לא סיבות.</li>
+<li><strong>Product names (synthetic)</strong> (נפתח בלחיצה): מפתח שמות ומזהים.</li>
+<li><strong>Products by name</strong>: שני גרפים אינטראקטיביים לפי שם מוצר (פרק 5.1, E9 ו-E10).</li>
+<li><strong>EDA report</strong>: הסבר, כפתור <strong>Download the EDA report (HTML)</strong> (הקובץ המקורי, בלי שמות), והדוח עצמו: טבלת <strong>Overview</strong>, <strong>שמונה גרפים</strong> וטבלאות <strong>Categories</strong>, <strong>Demand groups</strong>, <strong>Items (training period)</strong>, <strong>Weekly prices per item</strong>.</li>
+<li><strong>בתצוגה בלבד</strong>, שורת הפתיחה של הדוח מציגה Store Westside Market (<code>CA_1</code>), ובשתי טבלאות המוצרים נוספה עמודת <strong>product_name (synthetic)</strong>. הגרפים שבתוך הדוח הם תמונות ונשארים עם מזהים.</li>
+</ol>
+<p><strong>נתוני מפתח:</strong> 20 מוצרים; 30,158 item-days (מוצר × יום); 55,030 יחידות; ממוצע 1.82 יחידות למוצר ליום.
+<strong>ערך עסקי:</strong> מזהה דפוסים שכדאי לתכנן לפיהם.
+<strong>מה לא להסיק:</strong> הניתוח לא כולל את תקופות הבדיקה, אינו מוכיח סיבות, ואין להסביר תוצאה לפי שם בדוי (&quot;חלב נמכר כל יום&quot;).
+<strong>בהדגמה:</strong> להראות את Average daily units per product, ואז לגלול בדוח לגרף ימי השבוע.
+<strong>טקסט:</strong></p>
+<blockquote>
+<p>&quot;זה הניתוח החוקר, על תקופת האימון בלבד. בראשו שני גרפים עם שמות מוצרים, שהם שמות בדויים להדגמה, ומתחתיהם הדוח המלא.&quot;</p>
+</blockquote>
+<hr />
+<h3 id="h40">4.4‏ Business Insights</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>נושא</th>
+<th>פירוט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>מטרה</strong></td>
+<td>תובנות בשפה פשוטה עם הוכחה לכל מספר</td>
+</tr>
+<tr>
+<td><strong>שאלה עסקית</strong></td>
+<td>&quot;מה חשוב לדעת על הביקוש?&quot;</td>
+</tr>
+<tr>
+<td><strong>מקור</strong></td>
+<td><code>insights.md</code>, <code>eda_summary.json</code>, <code>crew1_report.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>מה רואים:</strong></p>
+<ol>
+<li><strong>באנר מקור</strong>: בריצה שלנו צהוב: <strong>Fallback insights</strong> (נוצר בתבנית). באנר ירוק היה מופיע אילו הסוכן עבר את הבדיקה; כחול אם המקור לא תועד.</li>
+<li>הטקסט המקורי (עם מזהים וציטוטים): Overall demand, Demand groups and categories, Products, Calendar patterns, SNAP days and events, Prices, Limitations. ליד מספרים מזהי עובדות <code>[Fnn]</code>. קישורים ותמונות מוסרים מטקסט כזה מטעמי אבטחה.</li>
+<li>מתחת לטקסט: שורה שמסבירה את <code>CA_1</code>, ו-<strong>Products mentioned (synthetic names)</strong> עם שמות המוצרים שהוזכרו.</li>
+<li><strong>Demand patterns</strong>: שישה גרפים (פרק 5.2), עם שמות קטגוריה קריאים, ולכל אחד <strong>Show as table</strong>.</li>
+<li><strong>All 78 facts cited as [Fnn]</strong>: טבלת העובדות, עם עמודת <strong>Product</strong> לעובדות על מוצר.</li>
+</ol>
+<p><strong>דוגמאות אמיתיות:</strong> יום ראשון הוא העמוס ביותר (2.31 יחידות למוצר ליום) וחמישי החלש (1.48); אפריל הגבוה (2.13) וינואר הנמוך (1.50); המוצר המוביל Salted Crackers (<code>FOODS_3_234</code>) (9.32 ליום); 14 מוצרים נמכרים פחות ב-365 הימים האחרונים שלהם לעומת הראשונים, 6 יותר.</p>
+<p><strong>ערך עסקי:</strong> רעיונות לתכנון משמרות ומלאי סביב סופי שבוע.
+<strong>מה לא להסיק:</strong> &quot;ביום SNAP נמכר יותר&quot; אינו אומר ש-SNAP הוא הסיבה.
+<strong>בהדגמה:</strong> להראות את הבאנר (דוגמה לכנות המערכת), לפתוח טבלת עובדות ולהראות איך <code>[F39]</code> מוביל למספר.
+<strong>טקסט:</strong></p>
+<blockquote>
+<p>&quot;כל מספר כאן מקושר לעובדה מחושבת. הפעם הסוכן לא עמד בכללים, ולכן המערכת אומרת זאת במפורש ומציגה טקסט תבנית.&quot;</p>
+</blockquote>
+<hr />
+<h3 id="h41">4.5‏ Forecast</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>נושא</th>
+<th>פירוט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>מטרה</strong></td>
+<td>להציג את 28 הימים הבאים</td>
+</tr>
+<tr>
+<td><strong>שאלה עסקית</strong></td>
+<td>&quot;כמה צפוי להימכר, ומאיזה מוצר?&quot;</td>
+</tr>
+<tr>
+<td><strong>מקור</strong></td>
+<td><code>forecast.csv</code>, <code>metrics.json</code>, <code>flow_report.json</code>; להיסטוריה: סכומים יומיים מ-<code>clean_data.csv</code> דרך מודול צר (D-27)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>מה רואים, לפי הסדר:</strong></p>
+<ol>
+<li><strong>באנר תוקף</strong>: ירוק &quot;The Flow ended COMPLETED_WITH_WARNINGS and Gate 2 passed.&quot; (בריצה שלא נעשתה ב-Flow: אזהרה <strong>Not validated by the Flow</strong>; בריצה שנכשלה: אין תחזית ואין הורדה).</li>
+<li><strong>שורת פרטים</strong>: ריצה, מודל <strong>Ridge</strong>, גרסת מודל <code>ridge-d1941-20261201-134501-fbe260</code>, אופק 28 יום (23 May 2016 עד 19 Jun 2016), חנות Westside Market (<code>CA_1</code>).</li>
+<li><strong>הערה</strong>: ערכים צפויים לבדיקה אנושית, לא הזמנות; <strong>אין ציון דיוק</strong> לתחזית העתידית.</li>
+<li><strong>מסננים</strong>: <strong>Category</strong>, <strong>Department</strong>, <strong>Demand group</strong>, <strong>Products</strong>, עם שם וקוד, למשל Food (FOODS) או Corn Flakes (FOODS_1_015). כל מסנן מצמצם את הבאים. בלי מוצר: &quot;Choose at least one product.&quot;</li>
+<li><strong>מדדים</strong>: <strong>Products shown</strong> 20 of 20; <strong>Predicted units, 28 days</strong> 953.6; <strong>Predicted units per day (average)</strong> 34.1.</li>
+<li><strong>History and forecast</strong> (תמונה).</li>
+<li><strong>Forecast → View</strong>: <strong>Daily forecast</strong> או <strong>28-day total</strong> (גרף, ובתצוגת הסכום גם טבלה: Product, Product ID, Category, Department, Demand group, 28-day total, Average per day).</li>
+<li><strong>Detailed forecast</strong>: טבלת Product / Product ID / Date / Predicted units (עם כלי חיפוש והורדה מובנים; מכילה תחזית בלבד).</li>
+<li><strong>Download forecast.csv (all products, predictions only)</strong>: הקובץ המקורי המלא, עם מזהים בלבד, ללא קשר למסננים.</li>
+</ol>
+<p><strong>דוגמה אמיתית:</strong> סינון Category ל-Food (FOODS) בלבד: 13 מוצרים, 716.8 יחידות, 25.6 ליום (נבדק בדפדפן).
+<strong>ערך עסקי:</strong> סדר גודל להזמנות ולתכנון, ואילו מוצרים מובילים.
+<strong>מה לא להסיק:</strong> אין טווח אי-ודאות; מספר כמו 0.33 יחידות הוא ממוצע צפוי, לא &quot;שליש מוצר&quot;.
+<strong>בהדגמה:</strong> לסנן FOODS, לעבור ל-28-day total, להראות את כפתור ההורדה.
+<strong>טקסט:</strong></p>
+<blockquote>
+<p>&quot;משמאל לקו המכירות שקרו, מימין, באזור המוצלל, מה שהמודל מצפה. שימו לב להערה: לתחזית הזו אין עדיין ציון, כי העתיד טרם קרה.&quot;</p>
+</blockquote>
+<hr />
+<h3 id="h42">4.6‏ Model Evaluation</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>נושא</th>
+<th>פירוט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>מטרה</strong></td>
+<td>להראות כמה טוב המודל, ומול מה</td>
+</tr>
+<tr>
+<td><strong>שאלה עסקית</strong></td>
+<td>&quot;כמה אפשר לסמוך, ואיפה פחות?&quot;</td>
+</tr>
+<tr>
+<td><strong>מקור</strong></td>
+<td><code>metrics.json</code>, <code>test_forecast.csv</code>, <code>evaluation_report.md</code>, <code>model_card.md</code>; לגרף actual: סכומים יומיים (D-27)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>מה רואים:</strong></p>
+<ol>
+<li>שורת פרטים: מודל Ridge (alpha = 100.0), גרסה, 20 מוצרים בחנות Westside Market (<code>CA_1</code>); <strong>הבחירה נעשית בכלל קבוע בקוד</strong>.</li>
+<li>ארבעה מדדים: <strong>Ridge: test MAE 1.3496</strong> · <strong>Ridge: test RMSE 2.2927</strong> · <strong>Seasonal Naive: test MAE 1.6536</strong> · <strong>Improvement in MAE 18.4%</strong> (0.3039 יחידות למוצר-יום).</li>
+<li><strong>Model limitations and intended use</strong> (פתוח): מגבלות מתוך ה-Model Card והערה שנדרשת בדיקה אנושית.</li>
+<li>לשוניות:</li>
+</ol>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>לשונית</th>
+<th>תוכן</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Backtest</strong></td>
+<td>אזהרה &quot;השוואה וכוונון בלבד&quot;; טבלת שלושת המודלים (Mean MAE, Mean RMSE, MAE בכל חלון); שני גרפים; <strong>All 12 tuning candidates</strong></td>
+</tr>
+<tr>
+<td><strong>Final test</strong></td>
+<td>&quot;scored once&quot;; תאריכים; הערה שהמודל שאומן מחדש לא נוקד; טבלה ושני גרפים (Ridge ו-Seasonal Naive בלבד)</td>
+</tr>
+<tr>
+<td><strong>By group and product</strong></td>
+<td>טבלה לפי קבוצת ביקוש, גרף, וטבלה לכל 20 המוצרים (Product, Product ID)</td>
+</tr>
+<tr>
+<td><strong>Actual vs predicted</strong></td>
+<td>מסנני Demand group ו-Products (שם ומזהה); תמונת קווים לתקופת המבחן</td>
+</tr>
+<tr>
+<td><strong>Report</strong></td>
+<td><code>evaluation_report.md</code> עם באנר מקור (כאן: נכתב על ידי הסוכן); מתחתיו מפתח שמות</td>
+</tr>
+<tr>
+<td><strong>Model card</strong></td>
+<td><code>model_card.md</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>ערך עסקי:</strong> מראה איפה להסתמך יותר על המודל ואיפה להיזהר.
+<strong>מה לא להסיק:</strong> ציון על 28 ימים אחדים אינו הבטחה לעתיד.
+<strong>בהדגמה:</strong> המדדים → Backtest → Final test → By group (קבוצת low) → Actual vs predicted.
+<strong>טקסט:</strong></p>
+<blockquote>
+<p>&quot;בחרנו מודל לפי שלושה חלונות תרגול, ואז בדקנו אותו פעם אחת על ארבעה שבועות שלא ראה. השגיאה הממוצעת שלו נמוכה ב-18.4% משל שיטת ההשוואה, אבל לא בכל מוצר.&quot;</p>
+</blockquote>
+<hr />
+<p><a id="s5"></a></p>
+<h2 id="h43">5.‏ כל הגרפים, אחד אחד</h2>
+<p><strong>מיפוי:</strong> 10 גרפים במסך ה-EDA (8 בדוח ו-2 לפי שם), 6 ב-Business Insights, 3 ב-Forecast, 6 ב-Model Evaluation, ותרשים תהליך ב-Home. <strong>סה&quot;כ 25 גרפים ותרשים אחד.</strong></p>
+<p>בכל גרף: <strong>מה/צירים</strong> → <strong>איך מחושב</strong> → <strong>מה רואים אצלנו</strong> → <strong>מותר/אסור להסיק</strong> → <strong>משפט להצגה</strong>.
+בגרפים של Streamlit אפשר לרחף ולראות ערכים. בגרפים שהם <strong>תמונה</strong> אין ריחוף, בכוונה.</p>
+<h3 id="h44">5.1‏ גרפי Exploratory Data Analysis</h3>
+<p>E1 עד E8 נמצאים בתוך הדוח; E9 ו-E10 מעליו. אין מסננים בגרפים אלו. כולם על תקופת האימון; ימי סגירה מוחרגים מהממוצעים.</p>
+<h4 id="h45">E1. Average daily units per item over time</h4>
+<ul>
+<li><strong>צירים:</strong> X = תאריך; Y = יחידות למוצר ליום. <strong>קו דק בהיר</strong> = כל יום; <strong>קו כהה</strong> = ממוצע נע של 28 יום.</li>
+<li><strong>חישוב:</strong> בכל יום, ממוצע על המוצרים שכבר נמכרים באותו יום.</li>
+<li><strong>אצלנו:</strong> בתחילת 2011 הממוצע הנע סביב 4 ותנודתי מאוד; בהמשך נע בעיקר בין כ-1 ל-3, ובתחילת 2016 קרוב ל-1.7.</li>
+<li><strong>מותר:</strong> הרמה הממוצעת ירדה והתייצבה. <strong>אסור:</strong> &quot;החנות במשבר&quot; — הרכב המוצרים משתנה עם הזמן.</li>
+<li><strong>משפט:</strong> &quot;הקו הכהה מנקה את הרעש היומי ומראה את המגמה.&quot;</li>
+</ul>
+<h4 id="h46">E2. Monthly average daily units per item, by category</h4>
+<ul>
+<li><strong>צירים:</strong> X = זמן (חודשים); Y = יחידות למוצר ליום. <strong>כחול</strong> FOODS, <strong>כתום</strong> HOBBIES, <strong>ירוק</strong> HOUSEHOLD.</li>
+<li><strong>אצלנו:</strong> FOODS גבוה בתחילת 2011 (שיא של כמעט 6) ויורד לאורך השנים; בתחילת 2016 FOODS ו-HOUSEHOLD קרובים (בסביבות 1.7). HOBBIES נמוך, לרוב מתחת ל-0.5, עם קפיצות בודדות.</li>
+<li><strong>אסור:</strong> להסיק על כל קטגוריית HOBBIES: יש בה אצלנו <strong>מוצר אחד בלבד</strong>.</li>
+<li><strong>משפט:</strong> &quot;אוכל מוביל, אבל הפער מול מוצרי בית הצטמצם.&quot;</li>
+</ul>
+<h4 id="h47">E3. Day-of-week pattern</h4>
+<ul>
+<li><strong>צירים:</strong> X = יום; Y = יחידות למוצר ליום. עמודה לכל יום.</li>
+<li><strong>אצלנו:</strong> Sunday 2.31, Saturday 2.28, Friday 1.85, Monday 1.83, Tuesday 1.57, Wednesday 1.48, Thursday 1.48. ראשון גבוה מחמישי ב-56.2%.</li>
+<li><strong>מותר:</strong> לתכנן יותר מלאי וכוח אדם לסופ&quot;ש. <strong>אסור:</strong> להניח שכל מוצר מתנהג כך.</li>
+<li><strong>משפט:</strong> &quot;סוף השבוע חזק בבירור.&quot;</li>
+</ul>
+<h4 id="h48">E4. Month-of-year pattern</h4>
+<ul>
+<li><strong>צירים:</strong> X = חודש; Y = יחידות למוצר ליום (כל השנים יחד).</li>
+<li><strong>אצלנו:</strong> שיא באפריל 2.13, שפל בינואר 1.50 (הפרש 42.7%); מרץ ומאי גם גבוהים.</li>
+<li><strong>אסור:</strong> לקרוא זאת כעונתיות טהורה: יש רק כחמש שנים, והרמה הכללית ירדה עם הזמן.</li>
+</ul>
+<h4 id="h49">E5. Average daily units per item, by demand group</h4>
+<ul>
+<li><strong>צירים:</strong> X = 20 המוצרים; Y = יחידות ליום. <strong>כחול כהה</strong> high, <strong>בינוני</strong> medium, <strong>בהיר</strong> low.</li>
+<li><strong>אצלנו:</strong> Salted Crackers (<code>FOODS_3_234</code>) בולט (9.32), אחריו Oat Granola (<code>FOODS_1_162</code>) (4.97); התחתון Acrylic Paint Set (<code>HOBBIES_1_002</code>) (0.28).</li>
+<li><strong>מותר:</strong> כמה מוצרים מובילים את הנפח. <strong>אסור:</strong> לקרוא &quot;low&quot; כ&quot;לא חשוב&quot; (רווחיות לא נמדדה).</li>
+</ul>
+<h4 id="h50">E6. Share of zero-sales days per item</h4>
+<ul>
+<li><strong>צירים:</strong> X = מוצרים; Y = אחוז הימים עם 0 יחידות. אותם צבעים.</li>
+<li><strong>אצלנו:</strong> מ-10.7% (Trash Bags (<code>HOUSEHOLD_1_494</code>)) עד 77.0% (Acrylic Paint Set (<code>HOBBIES_1_002</code>)). ממוצע לפי קבוצה: high 24.8%, medium 52.8%, low 71.1%.</li>
+<li><strong>מותר:</strong> מוצרי low קשים לחיזוי. <strong>אסור:</strong> להסיק שאפס = אין ביקוש (אולי חוסר במלאי).</li>
+<li><strong>משפט:</strong> &quot;במוצרים איטיים ברוב הימים לא נמכר כלום.&quot;</li>
+</ul>
+<h4 id="h51">E7. SNAP days and event days (שני חלקים)</h4>
+<ul>
+<li><strong>שמאל:</strong> SNAP vs other days, by category. כהה = יום SNAP, בהיר = יום אחר. Y = יחידות למוצר ליום.</li>
+<li><strong>ימין:</strong> Event days by type vs days without an event. בהיר = בלי אירוע.</li>
+<li><strong>אצלנו:</strong> כלל המוצרים 2.09 מול 1.70 (+22.7%); FOODS 2.63 מול 2.04 (+29.0%); HOBBIES 0.29 מול 0.28; HOUSEHOLD 1.42 מול 1.34 (+6.1%).</li>
+<li><strong>אסור:</strong> סיבתיות. לא פיקחנו על עונה, יום בשבוע או הרכב מוצרים.</li>
+</ul>
+<h4 id="h52">E8. Weekly price index per item</h4>
+<ul>
+<li><strong>צירים:</strong> X = שבועות מאז המכירה הראשונה; Y = מחיר חלקי המחיר הראשון (1.00 = ללא שינוי). קו לכל מוצר.</li>
+<li><strong>אצלנו:</strong> שינויים &quot;במדרגות&quot;, בטווח של בערך 0.89 עד 1.25; 14 מתוך 20 מוצרים שינו מחיר, חציון שינוי אחד; הטווח הגדול 40.3% (Corn Flakes (<code>FOODS_1_015</code>)).</li>
+<li><strong>מגבלה:</strong> <strong>אין מקרא</strong>, ולכן אי אפשר לזהות מוצר לפי קו. אסור לקרוא לשינויים &quot;מבצעים&quot;.</li>
+</ul>
+<h4 id="h53">E9. Average daily units per product</h4>
+<ul>
+<li><strong>צירים:</strong> Y = מוצרים (שם ומזהה), מהגדול לקטן; X = &quot;Units per day&quot;. גוון לפי <strong>Demand group</strong>, עם מקרא.</li>
+<li><strong>חישוב:</strong> אותם ערכים כמו E5, מתוך <code>eda_summary.json</code>. בריחוף: שם, מזהה, קבוצה וערך.</li>
+<li><strong>אצלנו:</strong> Salted Crackers (<code>FOODS_3_234</code>) 9.32, Oat Granola (<code>FOODS_1_162</code>) 4.97, Trash Bags (<code>HOUSEHOLD_1_494</code>) 3.48; התחתון Acrylic Paint Set (<code>HOBBIES_1_002</code>) 0.28.</li>
+<li><strong>אסור:</strong> להסביר את הדירוג לפי השם הבדוי.</li>
+<li><strong>משפט:</strong> &quot;כמה מוצרים בודדים מובילים את הנפח.&quot;</li>
+</ul>
+<h4 id="h54">E10. Share of zero-sales days per product</h4>
+<ul>
+<li><strong>צירים:</strong> Y = מוצרים; X = &quot;% of days with 0 units&quot;. אותם גוונים ומקרא.</li>
+<li><strong>אצלנו:</strong> Acrylic Paint Set (<code>HOBBIES_1_002</code>) 77.0% בראש; Trash Bags (<code>HOUSEHOLD_1_494</code>) 10.7% בתחתית.</li>
+<li><strong>מותר:</strong> ככל שיש יותר ימי אפס, קשה יותר לחזות. <strong>אסור:</strong> להסיק שאפס פירושו שאין ביקוש.</li>
+</ul>
+<h3 id="h55">5.2‏ Business Insights → Demand patterns</h3>
+<p>אין מסננים (רק בחירת ריצה). תקופת אימון; ממוצע <strong>למוצר ליום</strong> כדי שקבוצות בגדלים שונים יהיו בנות השוואה. Y/X: &quot;Average daily units per item&quot;.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>כותרת</th>
+<th>צורה</th>
+<th>מה רואים אצלנו</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I1</td>
+<td><strong>By category</strong></td>
+<td>עמודות אופקיות כחולות; בריחוף: מספר מוצרים ונתח מכלל היחידות</td>
+<td>Food (FOODS) 2.23 (13 מוצרים, 74.2% מהיחידות); Household (HOUSEHOLD) 1.36 (6, 24.9%); Hobbies (HOBBIES) 0.28 (1, 0.9%)</td>
+</tr>
+<tr>
+<td>I2</td>
+<td><strong>By demand group</strong></td>
+<td>כנ&quot;ל</td>
+<td>high 3.93 (73.6% מהיחידות); medium 0.96 (19.4%); low 0.44 (6.9%)</td>
+</tr>
+<tr>
+<td>I3</td>
+<td><strong>By weekday</strong></td>
+<td>עמודות אנכיות</td>
+<td>כמו E3: Sunday 2.31, Thursday 1.48</td>
+</tr>
+<tr>
+<td>I4</td>
+<td><strong>By month</strong></td>
+<td>עמודות אנכיות</td>
+<td>Apr 2.13, Jan 1.50</td>
+</tr>
+<tr>
+<td>I5</td>
+<td><strong>SNAP days vs other days</strong></td>
+<td>זוגות עמודות: <strong>כחול</strong> SNAP, <strong>כתום</strong> ימים אחרים; לפי all / Food (FOODS) / Hobbies (HOBBIES) / Household (HOUSEHOLD)</td>
+<td>all 2.09 מול 1.70; FOODS הפער הגדול</td>
+</tr>
+<tr>
+<td>I6</td>
+<td><strong>Event days vs days without an event</strong></td>
+<td>עמודות סטייה: ציר X = הפרש באחוזים; <strong>כחול</strong> גבוה, <strong>אדום</strong> נמוך, עם תווית בסימן</td>
+<td>Cultural +18.2% (35 ימים); Religious +9.0% (52); Sporting −4.0% (16); National −14.7% (46)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>איך קוראים:</strong> I1 ו-I2 משווים &quot;מוצר ממוצע&quot; בכל קבוצה, לא סך מכירות. לסך מכירות יש את אחוז הנתח בריחוף.
+<strong>מותר:</strong> FOODS ו-high מובילים. <strong>אסור:</strong> I2 &quot;מוכיח&quot; ש-high מוכר יותר — כך <strong>הוגדרו</strong> הקבוצות. באירועים המדגם קטן (16 עד 52 ימים), ואין סיבתיות.
+<strong>משפט ל-I6:</strong> &quot;ימים של אירועים לאומיים נראים חלשים יותר ותרבותיים חזקים יותר, אבל זה קשר, לא הוכחה.&quot;</p>
+<h3 id="h56">5.3‏ Forecast</h3>
+<p>כל שלושת הגרפים מושפעים מארבעת המסננים: הסכום מחושב <strong>רק על המוצרים שנבחרו</strong>.</p>
+<h4 id="h57">F1. History and forecast (תמונה)</h4>
+<ul>
+<li><strong>צירים:</strong> X = תאריך; Y = &quot;Units per day (sum over the chosen products)&quot;.</li>
+<li><strong>סימנים:</strong> <strong>קו כחול רציף</strong> = מכירות בפועל ב-84 הימים שלפני התחזית (29 Feb עד 22 May 2016); <strong>קו כתום מקווקו</strong> = תחזית; <strong>קו מנוקד אנכי</strong> = הגבול; <strong>רקע מוצלל</strong> = תקופת התחזית.</li>
+<li><strong>חישוב:</strong> סכום יומי על המוצרים הנבחרים.</li>
+<li><strong>אצלנו (20 מוצרים):</strong> בהיסטוריה ממוצע של כ-32.5 יחידות ליום; בתחזית 34.1 (חושב לצורך המדריך). <strong>ההיסטוריה תנודתית בהרבה מהתחזית.</strong></li>
+<li><strong>למה:</strong> מודל מעריך את הערך הצפוי, ולא מנסה לנחש קפיצות אקראיות.</li>
+<li><strong>מותר:</strong> התחזית ברמה דומה לתקופה האחרונה. <strong>אסור:</strong> &quot;העתיד יהיה יציב יותר&quot;.</li>
+<li><strong>למה תמונה:</strong> גרף אינטראקטיבי של Streamlit מאפשר לפתוח טבלת נתונים ולהוריד; החלטה D-27 אוסרת זאת למכירות בפועל. זה לשימוש מקומי בלבד, ואינו הגנת מידע מוחלטת.</li>
+</ul>
+<h4 id="h58">F2. Daily forecast</h4>
+<ul>
+<li><strong>צירים:</strong> X = 28 תאריכי התחזית; Y = &quot;Predicted units per day&quot;. קו כתום עם נקודות.</li>
+<li><strong>אצלנו:</strong> מינימום כ-25.2 ביום שני 30 May, מקסימום כ-44.3 ביום ראשון 5 Jun. ממוצע לפי יום: Sun 38.5, Sat 37.8, Fri 36.8, Thu 34.2, Wed 32.8, Tue 30.3, Mon 28.0.</li>
+<li><strong>פרשנות:</strong> נראה דפוס סוף-שבוע, בהתאם ל-E3.</li>
+<li><strong>הנחה:</strong> 30 במאי 2016 הוא Memorial Day בארה&quot;ב (ידע כללי). לא בדקנו כמה זה תרם לערך הנמוך.</li>
+<li><strong>אסור:</strong> טווח ביטחון; אין כזה.</li>
+</ul>
+<h4 id="h59">F3. 28-day total</h4>
+<ul>
+<li><strong>צירים:</strong> Y = מוצרים (מהגדול לקטן); X = &quot;Predicted units, 28-day total&quot;. עמודות כתומות.</li>
+<li><strong>אצלנו:</strong> Salted Crackers (<code>FOODS_3_234</code>) 228.3, Oat Granola (<code>FOODS_1_162</code>) 117.1, Trash Bags (<code>HOUSEHOLD_1_494</code>) 94.1 — שלושתם יחד כ-46% מ-953.6. התחתון Acrylic Paint Set (<code>HOBBIES_1_002</code>) 8.3.</li>
+<li><strong>לפי קבוצה:</strong> high 681.4 (כ-71%), medium 196.0 (כ-21%), low 76.3 (כ-8%). <strong>לפי קטגוריה:</strong> FOODS 716.8, HOUSEHOLD 228.6, HOBBIES 8.3.</li>
+<li><strong>מותר:</strong> סדר עדיפויות לתשומת לב ומלאי. <strong>אסור:</strong> להפוך זאת להזמנה בלי מלאי קיים, זמני אספקה ומרווח ביטחון.</li>
+</ul>
+<h3 id="h60">5.4‏ Model Evaluation</h3>
+<p>Y בגרפי המודלים: &quot;(units per item-day)&quot;. <strong>נמוך = טוב.</strong> צבעים: <strong>כתום</strong> Seasonal Naive, <strong>כחול</strong> המודל הנבחר (Ridge), <strong>אפור</strong> Random Forest. הגרפים האלו לא מושפעים ממסננים.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>גרף</th>
+<th>X / סימנים</th>
+<th>אצלנו</th>
+<th>מסקנה מותרת</th>
+<th>אסור</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1</td>
+<td><strong>Mean MAE</strong> (Backtest, שמאל)</td>
+<td>עמודה לכל מודל</td>
+<td>Naive 1.629, Ridge 1.460, RF 1.505</td>
+<td>Ridge הטוב בממוצע (כ-10.4% נמוך מ-Naive)</td>
+<td>זה לא הציון הסופי</td>
+</tr>
+<tr>
+<td>M2</td>
+<td><strong>MAE לפי חלון</strong> (Backtest, ימין)</td>
+<td>Window 1 עד 3; התאריכים בטבלה ובריחוף</td>
+<td>Ridge: 1.460, 1.470, 1.450; RF: 1.536, 1.532, <strong>1.448</strong>; Naive: 1.668, 1.613, 1.607</td>
+<td>Ridge יציב; <strong>בחלון 3 דווקא RF מעט טוב יותר</strong></td>
+<td>&quot;Ridge תמיד מנצח&quot;</td>
+</tr>
+<tr>
+<td>M3</td>
+<td><strong>MAE</strong> (Final test, שמאל)</td>
+<td>Ridge מול Naive</td>
+<td>1.350 מול 1.654</td>
+<td>שגיאה ממוצעת נמוכה ב-18.4%</td>
+<td>&quot;דיוק גבוה ב-18.4%&quot;</td>
+</tr>
+<tr>
+<td>M4</td>
+<td><strong>RMSE</strong> (Final test, ימין)</td>
+<td>כנ&quot;ל</td>
+<td>2.293 מול 2.919 (כ-21.4% נמוך)</td>
+<td>פחות טעויות גדולות</td>
+<td>שאין טעויות גדולות</td>
+</tr>
+<tr>
+<td>M5</td>
+<td><strong>MAE לפי Demand group</strong> (By group and product)</td>
+<td>זוגות לכל קבוצה</td>
+<td>high 2.20 מול 2.95; medium 1.10 מול 1.24; low <strong>0.65 מול 0.62</strong></td>
+<td>שיפור ב-high ו-medium; <strong>ב-low ה-MAE של Ridge גרוע יותר</strong></td>
+<td>להשוות MAE בין קבוצות כ&quot;מי קל יותר&quot; בלי לזכור את הנפח</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>M2 — משפט:</strong> &quot;שלושה 'מבחני תרגול'. המנצח נקבע לפי הממוצע.&quot;</p>
+<h4 id="h61">M6. Actual vs predicted (תמונה)</h4>
+<ul>
+<li><strong>צירים:</strong> X = 25 April עד 22 May 2016; Y = סכום יחידות ליום על המוצרים שנבחרו.</li>
+<li><strong>סימנים:</strong> <strong>כחול רציף</strong> Actual; <strong>כתום מקווקו</strong> Predicted.</li>
+<li><strong>מסננים:</strong> Demand group ואז Products; התמונה נבנית מחדש.</li>
+<li><strong>אצלנו (כל המוצרים, חושב לצורך המדריך):</strong> בפועל 922 יחידות, חזוי 965.3 (כ-4.7% יותר). לפי קבוצה: high 671 מול 659.0 (כ-1.8% פחות); medium 187 מול 218.7 (כ-17% יותר); low 64 מול 87.6 (כ-37% יותר).</li>
+<li><strong>מה לחפש:</strong> האם התחזית ברמה הנכונה, והאם היא מפספסת קפיצות.</li>
+<li><strong>מותר:</strong> ברמת הסל כולו הרמה קרובה; במוצרים איטיים נראית הערכת יתר בתקופה הזו. <strong>אסור:</strong> סכום קרוב אינו אומר שכל מוצר מדויק (טעויות מתקזזות).</li>
+<li><strong>אין קו Seasonal Naive:</strong> תחזיות ה-baseline לא נשמרות; ההשוואה מולו במדדים.</li>
+</ul>
+<h3 id="h62">5.5‏ תרשים התהליך (Home)</h3>
+<p>תיבות = שלבים; מעוינים = שערים; חץ = סדר; קו מקווקו = תוצרי צוות 1 מוצגים ישירות באפליקציה. זה תרשים הסבר, לא נתונים, ולא משתנה לפי הריצה.</p>
+<hr />
+<p><a id="s6"></a></p>
+<h2 id="h63">6.‏ Machine Learning ותוצאות התחזית</h2>
+<h3 id="h64">6.1‏ מה זה מודל תחזית</h3>
+<p>&quot;מתכון&quot; שלומד מהעבר קשר בין מה שידוע מראש (יום בשבוע, מכירות לפני 4 שבועות...) לבין כמות שנמכרה, ואז מפעיל אותו על ימים חדשים.</p>
+<h3 id="h65">6.2‏ שלוש השיטות</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>שיטה</th>
+<th>הסבר פשוט</th>
+<th>למה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Seasonal Naive</strong> (baseline)</td>
+<td>&quot;מה שקרה בשבוע האחרון יקרה שוב&quot;: חוזרים על 7 הימים האחרונים ארבע פעמים</td>
+<td>רף מינימום. מודל מורכב חייב לנצח אותו</td>
+</tr>
+<tr>
+<td><strong>Ridge Regression</strong></td>
+<td>נוסחה משוקללת: לכל מאפיין משקל, עם &quot;ריסון&quot; שמונע משקלים קיצוניים</td>
+<td>פשוט, יציב, מהיר</td>
+</tr>
+<tr>
+<td><strong>Random Forest</strong></td>
+<td>הרבה &quot;עצי החלטה&quot; שכל אחד שואל שאלות כן/לא, ועושים ממוצע</td>
+<td>תופס קשרים לא ישרים</td>
+</tr>
+</tbody>
+</table></div>
+<p>מודל אחד <strong>משותף לכל 20 המוצרים</strong> בכל שיטה (לא מודל נפרד לכל מוצר).</p>
+<h3 id="h66">6.3‏ Features (מאפיינים) — 15</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>קבוצה</th>
+<th>מאפיינים</th>
+<th>משמעות</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lags</td>
+<td><code>lag_28</code>, <code>lag_35</code>, <code>lag_42</code></td>
+<td>כמה נמכר לפני 4, 5, 6 שבועות (אותו יום בשבוע)</td>
+</tr>
+<tr>
+<td>Rolling</td>
+<td><code>roll_mean_7</code>, <code>roll_mean_28</code>, <code>roll_std_28</code></td>
+<td>ממוצע ותנודתיות, בחלון שמסתיים 28 יום לפני</td>
+</tr>
+<tr>
+<td>לוח שנה</td>
+<td><code>day_of_week</code>, <code>month</code>, <code>day_of_month</code></td>
+<td>מתי</td>
+</tr>
+<tr>
+<td>ידוע מראש</td>
+<td><code>snap</code>, <code>store_closed</code></td>
+<td>יום SNAP, סגירה</td>
+</tr>
+<tr>
+<td>קטגוריות</td>
+<td><code>item_id</code>, <code>dept_id</code>, <code>cat_id</code>, <code>event_type_1</code></td>
+<td>איזה מוצר, ואיזה סוג אירוע</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>מחיר (<code>sell_price</code>) אינו מאפיין</strong> (D-07): מחיר עתידי אינו ידוע ביום התחזית.</p>
+<h3 id="h67">6.4‏ Hyperparameters</h3>
+<p>&quot;כפתורי כוונון&quot; שקובעים לפני האימון.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>מודל</th>
+<th>ערכים שנבדקו</th>
+<th>מה זה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ridge</td>
+<td><code>alpha</code>: 0.1, 1, 10, <strong>100</strong></td>
+<td>עוצמת הריסון</td>
+</tr>
+<tr>
+<td>Random Forest</td>
+<td><code>n_estimators</code>: 100, 300; <code>max_depth</code>: 8, 16; <code>min_samples_leaf</code>: 5, 20</td>
+<td>מספר עצים; עומק; מינימום דוגמאות בעלה</td>
+</tr>
+</tbody>
+</table></div>
+<p>סה&quot;כ <strong>12 מועמדים</strong>. נבחר Ridge עם <code>alpha = 100</code>. <strong>הערה כנה:</strong> זה הערך הקיצוני ברשימה, ואולי ערך גדול יותר היה טוב עוד יותר. לא בדקנו.</p>
+<h3 id="h68">6.5‏ חלוקת הזמן</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>תקופה</th>
+<th>ימים</th>
+<th>תאריכים</th>
+<th>שימוש</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Train</td>
+<td>1–1885</td>
+<td>עד 2016-03-27</td>
+<td>EDA, בחירת מוצרים, אימון</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>1886–1913</td>
+<td>03-28 עד 04-24</td>
+<td>חלון ה-backtest השלישי</td>
+</tr>
+<tr>
+<td>Backtest 1 / 2 / 3</td>
+<td>1830–1857 / 1858–1885 / 1886–1913</td>
+<td>02-01 עד 04-24</td>
+<td>השוואה ובחירה</td>
+</tr>
+<tr>
+<td><strong>Final test</strong></td>
+<td>1914–1941</td>
+<td>04-25 עד 05-22</td>
+<td><strong>ציון אחד, פעם אחת</strong></td>
+</tr>
+<tr>
+<td>Future</td>
+<td>1942–1969</td>
+<td>05-23 עד 06-19</td>
+<td>התחזית, ללא ציון</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rolling-origin backtesting:</strong> שלושה &quot;מבחני תרגול&quot;. בכל אחד מאמנים רק על מה שהיה לפני החלון, חוזים 28 יום, ומודדים.</p>
+<h3 id="h69">6.6‏ איך מונעים Data Leakage</h3>
+<p><strong>Leakage</strong> = המודל &quot;מציץ&quot; בתשובות.</p>
+<ul>
+<li>כל מאפיין מבוסס מכירות משתמש רק בנתונים <strong>לפחות 28 יום</strong> לפני היום החזוי.</li>
+<li>חלוקה לפי זמן בלבד, בלי ערבוב אקראי.</li>
+<li>המבחן הסופי לא שימש לאימון, לבחירה או לכוונון; Gate 2 בודק זאת מתוך תיעוד שהאימון כתב ומחשב מחדש את המדדים.</li>
+<li><strong>מגבלה שנשארה:</strong> בחירת המוצרים וה-EDA השתמשו בימים 1–1885, שכוללים את חלונות backtest 1 ו-2. לכן ציוני שני החלונות עשויים להיות מעט אופטימיים. ההשפעה לא נמדדה. חלון 3 והמבחן הסופי לא מושפעים.</li>
+</ul>
+<h3 id="h70">6.7‏ איך נבחר המנצח, ולמה מאמנים מחדש</h3>
+<ol>
+<li>לכל מועמד: ממוצע ה-MAE על שלושת החלונות.</li>
+<li>הנמוך מנצח (שוויון: הראשון ברשימה). הכלל בקוד; אף סוכן לא יכול לשנות.</li>
+<li>המנצח מאומן עד יום 1913 ונבדק פעם אחת על המבחן.</li>
+<li>לתחזית העתידית מאמנים מחדש עד יום <strong>1941</strong>, כדי לא לזרוק את ארבעת השבועות האחרונים. למודל הזה <strong>אין ציון משלו</strong>.</li>
+</ol>
+<h3 id="h71">6.8‏ שלושה דברים שונים</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Historical sales</th>
+<th>Test predictions</th>
+<th>Future forecast</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>מה</td>
+<td>מה שנמכר</td>
+<td>מה שהמודל חזה לתקופה שהתוצאה שלה ידועה</td>
+<td>מה שצפוי</td>
+</tr>
+<tr>
+<td>אפשר למדוד טעות?</td>
+<td>—</td>
+<td><strong>כן</strong></td>
+<td>עדיין לא</td>
+</tr>
+<tr>
+<td>קובץ</td>
+<td>(נתונים מקומיים)</td>
+<td><code>test_forecast.csv</code></td>
+<td><code>forecast.csv</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h72">6.9‏ MAE ו-RMSE</h3>
+<p><strong>דוגמה להמחשה</strong> (מספרים מומצאים):</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>יום</th>
+<th>בפועל</th>
+<th>חזוי</th>
+<th>טעות מוחלטת</th>
+<th>טעות בריבוע</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>3</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>5</td>
+<td>3</td>
+<td>2</td>
+<td>4</td>
+</tr>
+<tr>
+<td>4</td>
+<td>2</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>MAE</strong> (Mean Absolute Error) = (1+1+2+0) / 4 = <strong>1.0</strong> — &quot;בממוצע טועים ביחידה אחת&quot;.</li>
+<li><strong>RMSE</strong> (Root Mean Squared Error) = √((1+1+4+0)/4) = √1.5 ≈ <strong>1.22</strong> — מעניש יותר טעויות גדולות.</li>
+</ul>
+<p><strong>למה מסקנות שונות?</strong> מודל א' טועה 1 בכל ארבעה ימים: MAE 1, RMSE 1. מודל ב' מדויק בשלושה ימים וטועה 4 ביום אחד: MAE 1, <strong>RMSE 2</strong>.</p>
+<p><strong>יחידות:</strong> יחידות מוצר ליום (&quot;units per item-day&quot;). נמוך יותר = טוב יותר, כי זו טעות.</p>
+<h3 id="h73">6.10‏ התוצאות האמיתיות</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Backtest MAE (ממוצע)</th>
+<th>Backtest RMSE</th>
+<th><strong>Test MAE</strong></th>
+<th><strong>Test RMSE</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seasonal Naive</td>
+<td>1.6292</td>
+<td>3.1576</td>
+<td>1.6536</td>
+<td>2.9185</td>
+</tr>
+<tr>
+<td><strong>Ridge</strong> (נבחר)</td>
+<td><strong>1.4599</strong></td>
+<td><strong>2.4184</strong></td>
+<td><strong>1.3496</strong></td>
+<td><strong>2.2927</strong></td>
+</tr>
+<tr>
+<td>Random Forest (הטוב ביותר)</td>
+<td>1.5053</td>
+<td>2.6752</td>
+<td>לא נוקד</td>
+<td>לא נוקד</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>למה Ridge:</strong> ה-MAE הממוצע הנמוך ביותר ב-backtest.</p>
+<p><strong>מה פירוש 18.4%:</strong> (1.6536 − 1.3496) / 1.6536 = 18.4%. <strong>הטעות הממוצעת קטנה ב-18.4%</strong> ביחס ל-Seasonal Naive. זה <strong>לא</strong> &quot;הדיוק עלה ב-18.4%&quot;, ולא אומר שב-18.4% מהמקרים צדקנו. במונחים מוחלטים: 0.30 יחידות פחות טעות, למוצר ליום.</p>
+<h3 id="h74">6.11‏ לפי קבוצת ביקוש (Final test)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>קבוצה</th>
+<th>Ridge MAE</th>
+<th>Naive MAE</th>
+<th>שינוי ב-MAE</th>
+<th>Ridge RMSE</th>
+<th>Naive RMSE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>high</td>
+<td>2.203</td>
+<td>2.954</td>
+<td><strong>25% פחות טעות</strong></td>
+<td>3.383</td>
+<td>4.383</td>
+</tr>
+<tr>
+<td>medium</td>
+<td>1.099</td>
+<td>1.240</td>
+<td><strong>11% פחות</strong></td>
+<td>1.716</td>
+<td>1.955</td>
+</tr>
+<tr>
+<td>low</td>
+<td>0.646</td>
+<td>0.619</td>
+<td><strong>4% יותר טעות</strong></td>
+<td>0.856</td>
+<td>1.234 (Ridge טוב ב-31%)</td>
+</tr>
+</tbody>
+</table></div>
+<p>ה-MAE ב-high גדול יותר גם כי נמכר שם יותר. השוו תמיד מול ה-baseline <strong>באותה קבוצה</strong>.</p>
+<h3 id="h75">6.12‏ לפי מוצר</h3>
+<ul>
+<li>ב-MAE: Ridge טוב ב-<strong>13</strong> מוצרים ופחות טוב ב-<strong>7</strong>: Basmati Rice (<code>FOODS_2_107</code>), Tomato Pasta Sauce (<code>FOODS_2_179</code>), Orange Juice (<code>FOODS_3_427</code>), Acrylic Paint Set (<code>HOBBIES_1_002</code>), All-Purpose Cleaner (<code>HOUSEHOLD_1_091</code>), Trash Bags (<code>HOUSEHOLD_1_494</code>), Adhesive Bandages (<code>HOUSEHOLD_2_003</code>).</li>
+<li>ב-RMSE: פחות טוב רק ב-<strong>4</strong>: Corn Flakes (<code>FOODS_1_015</code>), Basmati Rice (<code>FOODS_2_107</code>), Tomato Pasta Sauce (<code>FOODS_2_179</code>), Trash Bags (<code>HOUSEHOLD_1_494</code>).</li>
+<li>שיפורים בולטים: Cheddar Cheese Slices (<code>FOODS_3_433</code>) (1.47 מול 2.50), Penne Pasta (<code>FOODS_2_007</code>) (0.75 מול 1.29), Plain Yogurt (<code>FOODS_3_208</code>) (1.80 מול 2.82).</li>
+<li>כישלונות בולטים: Tomato Pasta Sauce (<code>FOODS_2_179</code>) (0.76 מול 0.43), Orange Juice (<code>FOODS_3_427</code>) (0.73 מול 0.43), Acrylic Paint Set (<code>HOBBIES_1_002</code>) (0.48 מול 0.32).</li>
+<li>הטעות הגדולה ביותר: Salted Crackers (<code>FOODS_3_234</code>) (5.28) — המוצר שמוכר הכי הרבה; עדיין טוב מה-baseline (6.54).</li>
+</ul>
+<p><strong>הסבר סביר (לא הוכח):</strong> במוצרים עם הרבה אפסים, חזרה על שבוע עם אפסים &quot;צודקת&quot; בהרבה ימים (טוב ל-MAE), בעוד Ridge חוזה שבר קטן כל יום ומפספס פחות בגדול (טוב ל-RMSE).</p>
+<h3 id="h76">6.13‏ למה ציון טוב בעבר לא מבטיח עתיד</h3>
+<p>המבחן הוא 28 יום אחד, בחנות אחת, בלי רווח סמך. העתיד יכול להביא אירועים, מבצעים, חוסרים או שינוי הרגלים שהמודל לא ראה.</p>
+<hr />
+<p><a id="s7"></a></p>
+<h2 id="h77">7.‏ העמקה: Forecast ו-Model Evaluation</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Forecast</strong></th>
+<th><strong>Model Evaluation</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>שאלה</td>
+<td>מה צפוי?</td>
+<td>כמה לסמוך?</td>
+</tr>
+<tr>
+<td>זמן</td>
+<td>עתיד (23 May – 19 Jun)</td>
+<td>עבר (backtest + מבחן)</td>
+</tr>
+<tr>
+<td>יש ציון?</td>
+<td>לא</td>
+<td>כן</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>למה שניהם:</strong> תחזית בלי הערכה היא מספר בלי הקשר; הערכה בלי תחזית לא עוזרת לתכנן.</p>
+<ul>
+<li><strong>History vs forecast:</strong> משווים <strong>רמה</strong> ודפוס שבועי, לא קפיצות.</li>
+<li><strong>Actual vs predicted:</strong> כאן יש אמת להשוות. חפשו הטיה (תמיד מעל או מתחת) ופספוס של שיאים.</li>
+<li><strong>Backtest מול Final test:</strong> תרגול ובחירה מול בחינה אחת. אין להציג ציון backtest כביצועים סופיים.</li>
+<li><strong>למה רק Ridge ו-Naive במבחן:</strong> אילו היינו מנקדים את כולם ובוחרים לפיו, המבחן היה הופך לחלק מהבחירה.</li>
+<li><strong>מסננים:</strong> ב-Forecast משפיעים על כל המדדים, הגרפים והטבלאות (לא על קובץ ההורדה). ב-Model Evaluation משפיעים <strong>רק</strong> על תמונת Actual vs predicted; הטבלאות והמדדים נשארים כלליים.</li>
+<li><strong>ביצועי מוצר בודד:</strong> 28 תצפיות בלבד. זהירות.</li>
+</ul>
+<h3 id="h78">מה יש ב-Evaluation Report ו-Model Card</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><strong>Evaluation Report</strong></th>
+<th><strong>Model Card</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Summary (נכתב על ידי הסוכן)</td>
+<td>Purpose and intended use</td>
+</tr>
+<tr>
+<td>Method and windows</td>
+<td>Training data</td>
+</tr>
+<tr>
+<td>תוצאות backtest וכל המועמדים</td>
+<td>Model</td>
+</tr>
+<tr>
+<td>Final test, לפי קבוצה ומוצר</td>
+<td>Evaluation</td>
+</tr>
+<tr>
+<td>המודל שאומן מחדש (לא נוקד)</td>
+<td>Limitations</td>
+</tr>
+<tr>
+<td>Interpretation (נכתב על ידי הסוכן)</td>
+<td>Ethical considerations</td>
+</tr>
+<tr>
+<td>Limitations</td>
+<td>Reproducibility</td>
+</tr>
+</tbody>
+</table></div>
+<p>הטבלאות והחלקים הטכניים נכתבים ב-Python; הסוכן כותב רק את הטקסט הקצר. <strong>תוצאת הבדיקה האנושית</strong> (שני המפתחים, 2026-12-02): <strong>PASS WITH MINOR NOTES</strong> — המספרים תואמים; הפרשנות בעיקר חוזרת על המדדים; כדאי בעתיד להדגיש את הפשרה בקבוצת low.</p>
+<h3 id="h79">תמיכה בהחלטות בלי להגזים</h3>
+<ul>
+<li>✅ &quot;נקודת פתיחה לתכנון, עם יותר תשומת לב לסופ&quot;ש ולמוצרים המובילים.&quot;</li>
+<li>✅ &quot;במוצרים איטיים נשתמש בשיקול דעת; שם המודל לא עדיף ב-MAE.&quot;</li>
+<li>❌ &quot;המערכת תמנע חוסרים.&quot; ❌ &quot;התחזית מדויקת ב-82%.&quot;</li>
+</ul>
+<hr />
+<p><a id="s8"></a></p>
+<h2 id="h80">8.‏ אמינות, שקיפות ו-Responsible AI</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>מנגנון</th>
+<th>מה עושה</th>
+<th>דוגמה אמיתית</th>
+<th>ערך</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Automated testing</strong></td>
+<td>בדיקות אוטומטיות</td>
+<td>1,169 בדיקות עברו בהרצה המלאה האחרונה (2026-12-03, כולל שמות התצוגה); ב-Phase gate (2026-12-01): 873</td>
+<td>שינוי לא שובר בשקט</td>
+</tr>
+<tr>
+<td><strong>Data validation</strong></td>
+<td>שערים וחוזה</td>
+<td>11 + 7 + 14 בדיקות עברו</td>
+<td>לא בונים על נתונים שבורים</td>
+</tr>
+<tr>
+<td><strong>Reproducibility</strong></td>
+<td>אותו קלט, אותה תוצאה</td>
+<td>בין שתי ריצות אמיתיות: <code>clean_data.csv</code> ו-<code>features.csv</code> זהים בית-בבית, והמדדים והתחזיות זהים</td>
+<td>אפשר לאמת</td>
+</tr>
+<tr>
+<td><strong>LLM budget</strong></td>
+<td>מגבלת קריאות ו-tokens</td>
+<td>17 מתוך 40 קריאות; 57,824 מתוך 150,000 tokens; 162 שניות</td>
+<td>שליטה בעלות</td>
+</tr>
+<tr>
+<td><strong>Citation validation</strong></td>
+<td>כל מספר מגובה בעובדה</td>
+<td>3 דחיות לסוכן התובנות; 1 לסוכן ההערכה (4 בעיות, עבר בניסיון 2)</td>
+<td>נגד &quot;המצאות&quot;</td>
+</tr>
+<tr>
+<td><strong>Unsupported claims</strong></td>
+<td>איסור טענות סיבתיות/עתידיות</td>
+<td>בטקסט ההערכה אין &quot;reliable&quot; או &quot;significant&quot;</td>
+<td>זהירות בניסוח</td>
+</tr>
+<tr>
+<td><strong>Template fallback</strong></td>
+<td>טקסט Python מסומן</td>
+<td>תובנות הריצה</td>
+<td>התהליך לא נתקע ולא מסתיר</td>
+</tr>
+<tr>
+<td><strong>Human review</strong></td>
+<td>אדם קורא</td>
+<td>PASS WITH MINOR NOTES</td>
+<td>הבודק לא מבין משמעות</td>
+</tr>
+<tr>
+<td><strong>Logs ותיעוד</strong></td>
+<td><code>flow.log</code>, <code>flow_report.json</code>, <code>run_manifest.json</code></td>
+<td>קוד <code>dca7929</code>, seed 42, טביעות אצבע לקבצים</td>
+<td>עקבות. <strong>מסך Run History עדיין לא נבנה</strong></td>
+</tr>
+<tr>
+<td><strong>Security &amp; privacy</strong></td>
+<td>מפתח רק ב-<code>.env</code>; ל-LLM נשלחים סיכומים בלבד</td>
+<td>בריצה האמיתית נרשמה תקשורת רק ל-<code>api.openai.com</code>; לא נמצא מפתח ב-27 קבצים</td>
+<td>הגנה ותנאי שימוש</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>הערות חשובות:</strong></p>
+<ul>
+<li>שחזור מלא חל על החלקים הדטרמיניסטיים. <strong>טקסט ש-LLM כותב משתנה</strong> מריצה לריצה.</li>
+<li>בודק הציטוטים מוכיח שהמספרים נכונים ומתויגים; הוא <strong>לא</strong> מוכיח שכל משפט הוא מסקנה נכונה. הוא גם עלול לדחות טקסט תקין (דחיית &quot;25th&quot; ייתכן שהייתה כזו; לא ניתן לאמת).</li>
+<li>בבדיקת האבטחה לא נמצאו ממצאים בחומרה גבוהה או בינונית; סיכונים נמוכים תועדו (<code>docs/security-reviews.md</code>).</li>
+</ul>
+<p><strong>שקיפות בשמות:</strong> השמות הבדויים מסומנים בכל מסך, המזהה המקורי נשאר לידם, הם לא נכנסים לנתונים או למודל, והסוכנים וה-LLM לא רואים אותם.</p>
+<h3 id="h81">למה COMPLETED_WITH_WARNINGS אינו כישלון</h3>
+<p>משמעותו: <strong>כל השערים עברו וכל התוצרים קיימים</strong>, אבל משהו דורש תשומת לב — אצלנו, תובנות מתבנית במקום מהסוכן. התחזית, שמחושבת ב-Python, לא הושפעה. כישלון אמיתי מסומן <code>FAILED</code>, ואז התחזית לא מוצגת.</p>
+<hr />
+<p><a id="s9"></a></p>
+<h2 id="h82">9.‏ מבנה המצגת ו-Live Demo</h2>
+<p>דרישת המסירה (M-14): מצגת עסקית של 10–12 שקפים וסרטון הדגמה של עד 5 דקות.</p>
+<h3 id="h83">9.1‏ רצף מוצע</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>שקף</th>
+<th>מה להראות</th>
+<th>מה להגיד</th>
+<th>להדגיש</th>
+<th>לדלג</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>הבעיה</td>
+<td>תמונת מדף</td>
+<td>&quot;כמה להזמין?&quot;</td>
+<td>מחסור מול עודף</td>
+<td>טכנולוגיה</td>
+</tr>
+<tr>
+<td>2</td>
+<td>RetailAI</td>
+<td>משפט ערך</td>
+<td>הפתיחה מ-1.1</td>
+<td>מנתונים לתחזית</td>
+<td>שמות קבצים</td>
+</tr>
+<tr>
+<td>3</td>
+<td>הנתונים</td>
+<td>טבלה 2.3</td>
+<td>&quot;חנות אחת, 20 מוצרים, 28 יום. השמות בדויים&quot;</td>
+<td>אין מלאי; שמות להדגמה בלבד</td>
+<td>שדות טכניים</td>
+</tr>
+<tr>
+<td>4</td>
+<td>ארכיטקטורה</td>
+<td>תרשים 3.1</td>
+<td>&quot;שני צוותים, שלושה שערים&quot;</td>
+<td>AI מנסח, Python מחשב</td>
+<td>פרטי CrewAI</td>
+</tr>
+<tr>
+<td>5</td>
+<td>איכות נתונים</td>
+<td>Data Quality</td>
+<td>&quot;11 בדיקות, אזהרה אחת&quot;</td>
+<td>לא המצאנו ערכים</td>
+<td>כל שורה בטבלה</td>
+</tr>
+<tr>
+<td>6</td>
+<td>תובנות</td>
+<td>Insights</td>
+<td>&quot;ראשון חזק, חמישי חלש&quot;</td>
+<td>2.31 מול 1.48</td>
+<td>מחירים</td>
+</tr>
+<tr>
+<td>7</td>
+<td>תחזית</td>
+<td>Forecast</td>
+<td>&quot;953.6 יחידות ב-28 יום&quot;</td>
+<td>אין ציון לעתיד</td>
+<td>טבלה מפורטת</td>
+</tr>
+<tr>
+<td>8</td>
+<td>הערכה</td>
+<td>Model Evaluation</td>
+<td>&quot;18.4% פחות טעות&quot;</td>
+<td>מבחן פעם אחת</td>
+<td>היפר-פרמטרים</td>
+</tr>
+<tr>
+<td>9</td>
+<td>איפה חלש</td>
+<td>By group</td>
+<td>&quot;ב-low לא ניצחנו ב-MAE&quot;</td>
+<td>כנות</td>
+<td>20 מוצרים</td>
+</tr>
+<tr>
+<td>10</td>
+<td>אמינות</td>
+<td>Home + טבלה 8</td>
+<td>&quot;שערים, תקציב, fallback&quot;</td>
+<td>אזהרה ≠ כישלון</td>
+<td>hashes</td>
+</tr>
+<tr>
+<td>11</td>
+<td>מגבלות</td>
+<td>רשימה</td>
+<td>&quot;חנות אחת, אין מלאי&quot;</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td>סיכום והמשך</td>
+<td>הישגים ותוכניות</td>
+<td>&quot;Agent 7, Run History — מתוכנן&quot;</td>
+<td>להבדיל קיים/מתוכנן</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h84">9.2‏ תסריט Live Demo — כ-5 דקות</h3>
+<p><strong>לפני כן:</strong> להפעיל מחדש את השרת אחרי כל <code>git pull</code>; לוודא שתיקיית הריצה <code>artifacts/runs/20261201-134501-fbe260/</code> קיימת <strong>במחשב המדגים</strong> (היא לא ב-Git); לבחור את הריצה; להכין צילומי מסך כגיבוי. <strong>לא להריץ את ה-Flow בהדגמה.</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>זמן</th>
+<th>מסך ופעולה</th>
+<th>טקסט</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00–0:30</td>
+<td><strong>Home</strong></td>
+<td>&quot;RetailAI הופכת היסטוריית מכירות לתחזית ל-28 יום. הנתונים אנונימיים, לכן שם החנות, Westside Market, ושמות המוצרים בדויים להדגמה. שלושת שערי הבדיקה עברו, עם אזהרה אחת שנסביר.&quot;</td>
+</tr>
+<tr>
+<td>0:30–1:00</td>
+<td><strong>Data Quality</strong></td>
+<td>&quot;11 בדיקות על הקבצים, אזהרה אחת על ימי סגירה. ניקינו לפי כללים קבועים, בלי להמציא ערכים.&quot;</td>
+</tr>
+<tr>
+<td>1:00–1:45</td>
+<td><strong>Business Insights</strong>: באנר, By weekday, By demand group</td>
+<td>&quot;הבאנר הצהוב: הסוכן לא עבר את בודק המספרים, אז מוצג טקסט תבנית. יום ראשון הוא החזק, חמישי החלש.&quot;</td>
+</tr>
+<tr>
+<td>1:45–2:55</td>
+<td><strong>Forecast</strong>: להצביע על הקו; Category → Food (FOODS); View → 28-day total; כפתור ההורדה</td>
+<td>&quot;משמאל העבר, מימין התחזית. 953.6 יחידות לכל 20 המוצרים; לאוכל בלבד 716.8. אין לתחזית הזו ציון, כי זה העתיד.&quot;</td>
+</tr>
+<tr>
+<td>2:55–4:15</td>
+<td><strong>Model Evaluation</strong>: מדדים; Backtest; Final test; By group (low); Actual vs predicted</td>
+<td>&quot;בחרנו Ridge לפי שלושה מבחני תרגול, ובדקנו פעם אחת: הטעות הממוצעת 1.35 מול 1.65, כלומר 18.4% פחות. במוצרים איטיים לא ניצחנו ב-MAE.&quot;</td>
+</tr>
+<tr>
+<td>4:15–5:00</td>
+<td><strong>Home</strong> → טבלת השערים ו-Total Flow usage</td>
+<td>&quot;המספרים מקוד, ה-AI מסביר, השערים עוצרים כשמשהו לא תקין, ואדם בודק. הצעדים הבאים: מסך היסטוריית ריצות, ובהמשך סוכן המלצות.&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<p><a id="s10"></a></p>
+<h2 id="h85">10.‏ שאלות אפשריות מהמרצה</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>שאלה</th>
+<th>תשובה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>למה בחרתם בפרויקט?</td>
+<td><em>(להתאים אישית)</em> תחזית ביקוש היא בעיה עסקית מוחשית שמשלבת נתונים, ML וסוכנים.</td>
+</tr>
+<tr>
+<td>למה כמה סוכנים?</td>
+<td>זו דרישת הפרויקט (שני צוותים של שלושה), והיא גם מפרידה אחריות: לכל סוכן כלים משלו בלבד.</td>
+</tr>
+<tr>
+<td>למה Python מחשב?</td>
+<td>כדי שהמספרים יהיו מדויקים, ניתנים לבדיקה ולשחזור. LLM עלול לטעות.</td>
+</tr>
+<tr>
+<td>למה CrewAI?</td>
+<td>זו טכנולוגיה נדרשת בפרויקט; היא נותנת סוכנים, כלים ו-Flow.</td>
+</tr>
+<tr>
+<td>מה תפקיד ה-Flow והשערים?</td>
+<td>ה-Flow קובע סדר; שער עוצר לפני שטעות מתגלגלת הלאה.</td>
+</tr>
+<tr>
+<td>למה המודלים האלו?</td>
+<td>נדרשים baseline ושתי וריאציות Scikit-Learn; Ridge פשוט ויציב, Random Forest תופס קשרים מורכבים.</td>
+</tr>
+<tr>
+<td>איך מנעתם leakage?</td>
+<td>מאפיינים מ-28 יום ומעלה אחורה, חלוקה לפי זמן, מבחן פעם אחת, ו-Gate 2 מוודא. יש מגבלה בחלונות backtest 1–2.</td>
+</tr>
+<tr>
+<td>איך מדדתם?</td>
+<td>MAE ו-RMSE, מול Seasonal Naive, כללי ולפי קבוצה ומוצר.</td>
+</tr>
+<tr>
+<td>איך מונעים hallucinations?</td>
+<td>הסוכן רואה עובדות ממוספרות; כל מספר נבדק; אחרי 3 כישלונות — תבנית; ואדם קורא. לא מבטיחים 100%.</td>
+</tr>
+<tr>
+<td>מה אם סוכן נכשל?</td>
+<td>Fallback ואזהרה, או <code>FAILED</code> אם חסר תוצר חובה או שער נכשל. קרה אצלנו בפועל.</td>
+</tr>
+<tr>
+<td>איך יודעים שהתוצאות נכונות?</td>
+<td>בדיקות אוטומטיות, חישוב חוזר ב-Gate 2, שחזור זהה בין ריצות, ובדיקה אנושית. זה מצמצם טעויות, לא מוכיח תחזית.</td>
+</tr>
+<tr>
+<td>מגבלות עיקריות?</td>
+<td>חנות אחת, 20 מוצרים, אין מלאי, אין רווח סמך, מבחן אחד, מוצרים איטיים.</td>
+</tr>
+<tr>
+<td>איך תשפרו?</td>
+<td>יותר חלונות ומוצרים, טווחי אי-ודאות, <code>alpha</code> רחב יותר, טיפול במוצרים איטיים, Run History, Agent 7 עם RAG. כולם <strong>תוכניות</strong>.</td>
+</tr>
+<tr>
+<td>מה ההבדל מדשבורד BI?</td>
+<td>יש תהליך שמייצר את התוצאות, מודלים שנבדקים, שערים, וסוכנים שמסבירים תחת בקרה.</td>
+</tr>
+<tr>
+<td>כמה זה עולה?</td>
+<td>ריצה אמיתית: כ-58 אלף tokens ב-<code>gpt-4.1-mini</code>; להערכתנו כמה סנטים. <em>(לאמת מול חשבון OpenAI)</em></td>
+</tr>
+<tr>
+<td>מה ה-AI רואה?</td>
+<td>סיכומים ועובדות בלבד, לא שורות נתונים. גם לא את השמות הבדויים.</td>
+</tr>
+<tr>
+<td>השמות של החנות והמוצרים אמיתיים?</td>
+<td>לא. M5 אנונימי. Westside Market ושמות המוצרים הם תוויות שהמצאנו כדי שהמסכים יהיו קריאים. המזהה המקורי מוצג לידם.</td>
+</tr>
+<tr>
+<td>השמות משפיעים על התחזית?</td>
+<td>לא. הם שכבת תצוגה בלבד: המודל, החישובים והקבצים עובדים עם המזהים.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<p><a id="s11"></a></p>
+<h2 id="h86">11.‏ פערים, אי-התאמות ומידע חסר</h2>
+<h3 id="h87">11.1‏ אי-התאמות בין תיעוד, דרישות ומימוש</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>ממצא</th>
+<th>משמעות להצגה</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>README.md</code> עדיין כתוב &quot;no application code yet&quot;, ומתאר מסכי recommendations ו-run history</td>
+<td><strong>לא נכון</strong>; לעדכן לפני הגשה</td>
+</tr>
+<tr>
+<td>2</td>
+<td>מסך <strong>Run History / Logs</strong> נדרש (M-23) ולא נבנה</td>
+<td>לא להציג כקיים</td>
+</tr>
+<tr>
+<td>3</td>
+<td>טקסט ב-Home: &quot;Patterns and models use the training period only; the test period stays hidden&quot;</td>
+<td><strong>לא מדויק</strong>: ה-EDA ובחירת המוצרים משתמשים באימון בלבד, אבל המודל למבחן אומן עד יום 1913 והמודל לתחזית עד 1941</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Model Evaluation לא מזהיר על ריצה שנכשלה בתיקוף (Forecast כן)</td>
+<td>להדגים רק עם הריצה התקינה</td>
+</tr>
+<tr>
+<td>5</td>
+<td>ממוצעי המוצרים בטבלת T-03 (למשל 9.29) שונים מעט מה-EDA (9.32)</td>
+<td>כנראה כי ה-EDA מחריג ימי סגירה (הנחה)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>docs/remaining-mvp-plan.md</code> נכתב לפני השלמת Forecast ועדכון Home</td>
+<td>חלקים ממנו כבר בוצעו</td>
+</tr>
+<tr>
+<td>7</td>
+<td>דוח ה-EDA: בגרף מחירים אין מקרא</td>
+<td>להסביר בעל פה</td>
+</tr>
+<tr>
+<td>8</td>
+<td>ה-Evaluation Report וה-Model Card לא מזכירים את מגבלת ה-look-ahead בחלונות 1–2</td>
+<td>מתועד ב-<code>data-and-ml.md</code>; להזכיר אם נשאל</td>
+</tr>
+<tr>
+<td>9</td>
+<td>מזהים בלי שם עדיין מופיעים בטקסט הדוחות, בגרפים שבתוך דוח ה-EDA, בקבצי ההורדה וברשימת הערכים של החוזה</td>
+<td>מכוון: קבצי הריצה לא משתנים</td>
+</tr>
+<tr>
+<td>10</td>
+<td>בזמן כתיבת המדריך, שמות התצוגה עדיין לא מוזגו ל-<code>dev</code></td>
+<td>לוודא מיזוג, ולהפעיל מחדש את השרת, לפני ההדגמה</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h88">11.2‏ מידע שאין לנו</h3>
+<ul>
+<li>נתוני מלאי, חוסרים, עלויות, רווחיות או מבצעים.</li>
+<li>מדידה של ערך כספי.</li>
+<li>טווחי אי-ודאות לתחזית.</li>
+<li>ביצועים על תקופות מבחן נוספות או חנויות אחרות.</li>
+<li>משוב ממשתמשים אמיתיים.</li>
+<li>הטקסט שהכיל את &quot;25th&quot; בניסיון שנדחה (טיוטות שנדחו לא נשמרות).</li>
+</ul>
+<h3 id="h89">11.3‏ מתוכנן, לא קיים</h3>
+<p>Agent 7, RAG, Supabase, Run History, כפתור הרצה, CI, שיפורי ניסוח בדוחות (P-20), שיפור סוכן התובנות (P-19), ובדיקת אבטחה חוזרת ל-ChromaDB לפני RAG.</p>
+<hr />
+<p><a id="s12"></a></p>
+<h2 id="h90">12.‏ נספח</h2>
+<h3 id="h91">12.1‏ מילון קצר</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>מונח</th>
+<th>משמעות</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Artifact</td>
+<td>קובץ שהתהליך מייצר</td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>שיטת השוואה פשוטה</td>
+</tr>
+<tr>
+<td>Backtest</td>
+<td>מבחן על העבר, כאילו לא ידענו אותו</td>
+</tr>
+<tr>
+<td>Deterministic</td>
+<td>אותו קלט → אותה תוצאה</td>
+</tr>
+<tr>
+<td>Fallback</td>
+<td>תחליף בטוח כשמשהו נכשל</td>
+</tr>
+<tr>
+<td>Gate</td>
+<td>נקודת בדיקה שעוצרת</td>
+</tr>
+<tr>
+<td>Hallucination</td>
+<td>טענה שה-AI &quot;המציא&quot;</td>
+</tr>
+<tr>
+<td>Horizon</td>
+<td>כמה קדימה חוזים</td>
+</tr>
+<tr>
+<td>Intermittent demand</td>
+<td>ביקוש עם הרבה אפסים</td>
+</tr>
+<tr>
+<td>KPI</td>
+<td>מספר מפתח</td>
+</tr>
+<tr>
+<td>Manifest</td>
+<td>&quot;תעודת זהות&quot; של ריצה</td>
+</tr>
+<tr>
+<td>SNAP</td>
+<td>תוכנית סיוע במזון בארה&quot;ב</td>
+</tr>
+<tr>
+<td>Token</td>
+<td>יחידת טקסט שלפיה משלמים ל-LLM</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h92">12.2‏ צילומי מסך</h3>
+<p>צילומי מסך <strong>לא צורפו</strong> למסמך: חלק מהמסכים כוללים תמונות של מכירות בפועל שמיועדות לשימוש מקומי (D-27), והמאגר עשוי להיות ציבורי. מומלץ לצלם מקומית לגיבוי להדגמה, ולא להעלות ל-Git:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>מה לצלם</th>
+<th>למה לסמן בחץ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Home: תרשים ושערים</td>
+<td>שלושת ה-pass והאזהרה</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Data Quality: מדדים וטבלת ניקוי</td>
+<td>Warnings 1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Business Insights: באנר ו-By weekday</td>
+<td>Sunday</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Forecast: תמונת ההיסטוריה</td>
+<td>קו ההפרדה</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Forecast: 28-day total</td>
+<td>המוצר המוביל</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Model Evaluation: ארבעת המדדים</td>
+<td>18.4%</td>
+</tr>
+<tr>
+<td>7</td>
+<td>By group and product</td>
+<td>שורת low</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Actual vs predicted</td>
+<td>פער בשיאים</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h93">12.3‏ מקורות</h3>
+<p>קוד: <code>app/</code> (מסכים, <code>charts.py</code>, <code>tables.py</code>, <code>crew_status.py</code>, <code>product_names.py</code>), <code>src/data/eda.py</code>, <code>src/ml/</code>, <code>src/flows/</code>, <code>src/agents/</code>. ריצה: <code>artifacts/runs/20261201-134501-fbe260/</code> (מקומית). תיעוד: <code>docs/data-and-ml.md</code>, <code>docs/agents-and-tasks.md</code>, <code>docs/architecture.md</code>, <code>docs/decisions.md</code>, <code>docs/security-reviews.md</code>, <code>docs/evidence/</code>.</p>
+
+</main>
+</div>
+</body>
+</html>

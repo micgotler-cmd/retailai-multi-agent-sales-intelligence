@@ -99,7 +99,15 @@ def test_the_forecast_charts_are_interactive_and_carry_predictions_only():
     line = charts.daily_forecast_line(future).to_dict()
     assert "units" in str(line["encoding"]) and "Actual" not in str(line)
     bars = charts.total_bars(
-        [{"Product": "A", "Demand group": "high", "28-day total": 3.0, "Average per day": 0.1}]
+        [
+            {
+                "Product": "A",
+                "Product ID": "A_1_001",
+                "Demand group": "high",
+                "28-day total": 3.0,
+                "Average per day": 0.1,
+            }
+        ]
     ).to_dict()
     assert "Predicted units" in str(bars) and "Actual" not in str(bars)
 
@@ -108,6 +116,7 @@ def test_every_product_name_is_kept_on_the_total_bars_and_points_match_the_line(
     rows = [
         {
             "Product": f"HOUSEHOLD_1_{i:03d}",
+            "Product ID": f"HOUSEHOLD_1_{i:03d}",
             "Demand group": "high",
             "28-day total": float(i),
             "Average per day": 1.0,
@@ -118,3 +127,37 @@ def test_every_product_name_is_kept_on_the_total_bars_and_points_match_the_line(
     assert axis["labelOverlap"] is False and axis["labelLimit"] >= 150
     mark = charts.daily_forecast_line(history_and_future()[1]).to_dict()["mark"]
     assert mark["point"]["color"] == mark["color"]
+
+
+def test_the_segment_charts_keep_every_label():
+    rows = [
+        {
+            "cat_id": f"Household ({i})",
+            "items": 1,
+            "avg_daily_units_per_item": 1.0,
+            "share_of_total_units_pct": 1.0,
+        }
+        for i in range(3)
+    ]
+    spec = charts.segment_bars(rows, "cat_id", "Category").to_dict()
+    axis = spec["encoding"]["y"]["axis"]
+    assert axis["labelOverlap"] is False and axis["labelLimit"] >= 200
+    assert spec["height"] >= 150
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_event_chart_keeps_every_label_readable(theme):
+    rows = [
+        {
+            "event_type": name,
+            "days": 1,
+            "avg_daily_units_per_item": 1.0,
+            "diff_vs_no_event_pct": diff,
+        }
+        for name, diff in (("Cultural", 18.2), ("National", -14.7))
+    ]
+    spec = charts.event_bars(rows, theme).to_dict()
+    assert spec["layer"][0]["encoding"]["y"]["axis"]["labelOverlap"] is False
+    nested = next(layer["layer"] for layer in spec["layer"] if "layer" in layer)
+    texts = [layer["mark"] for layer in nested]
+    assert len(texts) == 2 and all(m["color"] == charts.TEXT[theme] for m in texts)

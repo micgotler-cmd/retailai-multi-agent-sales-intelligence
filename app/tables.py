@@ -8,6 +8,8 @@ fields, so an older or broken report shows what it has instead of failing.
 
 from __future__ import annotations
 
+from app import product_names
+
 STATUS_ICON = {"pass": "✅ pass", "warn": "⚠️ warn", "fail": "❌ fail", "skipped": "⏭️ skipped"}
 ACTION_TITLES = {
     "drop_rows_before_first_sale": "Drop rows before each item's first sale",
@@ -73,7 +75,12 @@ def first_sale_rows(log: dict) -> list[dict]:
     dates = action.get("first_sale_date_per_item") or {}
     dropped = action.get("rows_dropped_per_item") or {}
     return [
-        {"Item": item, "First sale": dates.get(item, ""), "Rows dropped": dropped.get(item)}
+        {
+            "Product": product_names.name(item),
+            "Product ID": item,
+            "First sale": dates.get(item, ""),
+            "Rows dropped": dropped.get(item),
+        }
         for item in sorted(set(dates) | set(dropped))
     ]
 
@@ -257,7 +264,8 @@ def item_rows(metrics: dict) -> list[dict]:
     baseline_items = metrics["test"]["seasonal_naive"]["per_item"]
     return [
         {
-            "Product": item,
+            "Product": product_names.name(item),
+            "Product ID": item,
             "Demand group": ours["demand_group"],
             f"{model} MAE": ours["mae"],
             f"{base} MAE": baseline_items[item]["mae"],
@@ -339,24 +347,27 @@ def total_rows(forecast, catalog: list[dict]) -> list[dict]:
             continue
         rows.append(
             {
-                "Product": entry["item"],
-                "Category": entry["category"],
-                "Department": entry["department"],
+                "Product": product_names.name(entry["item"]),
+                "Product ID": entry["item"],
+                "Category": product_names.category_label(entry["category"]),
+                "Department": product_names.department_label(entry["department"]),
                 "Demand group": entry["demand_group"],
                 "28-day total": float(units.sum()),
                 "Average per day": float(units.mean()),
             }
         )
-    return sorted(rows, key=lambda r: (-r["28-day total"], r["Product"]))
+    return sorted(rows, key=lambda r: (-r["28-day total"], r["Product ID"]))
 
 
 def forecast_table(forecast, items: list[str]):
-    """The detailed forecast rows of the products: product, date, predicted units."""
+    """The detailed forecast rows of the products: product, id, date, predicted units."""
     chosen = forecast[forecast["item_id"].isin(items)].sort_values(["item_id", "forecast_date"])
-    return chosen.rename(
+    table = chosen.rename(
         columns={
-            "item_id": "Product",
+            "item_id": "Product ID",
             "forecast_date": "Date",
             "predicted_units": "Predicted units",
         }
-    )[["Product", "Date", "Predicted units"]].reset_index(drop=True)
+    )
+    table.insert(0, "Product", table["Product ID"].map(product_names.name))
+    return table[["Product", "Product ID", "Date", "Predicted units"]].reset_index(drop=True)

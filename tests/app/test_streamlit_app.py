@@ -74,6 +74,11 @@ def text(at: AppTest) -> str:
     return "\n".join(str(p) for p in parts)
 
 
+def files_table(at: AppTest):
+    """The first file list on Home (the Crew 1 outputs)."""
+    return next(d.value for d in at.dataframe if "File" in d.value.columns)
+
+
 # ----------------------------------------------------------- with fixture runs
 
 
@@ -97,7 +102,7 @@ def test_home_shows_status_usage_and_outputs(runs):
     assert "Business Analyst agent" in shown
     assert "10 / 100" in shown and "44,069 / 200,000" in shown
     assert "CA_1" in shown and "28 days" in shown
-    files = at.dataframe[0].value
+    files = files_table(at)
     assert list(files["File"]) == list(ra.CREW1_FILES) and files["Present"].all()
 
 
@@ -115,8 +120,8 @@ def test_home_marks_a_failed_run_and_missing_files(runs):
     at.sidebar.selectbox[0].set_value(FAILED).run()
     assert not at.exception
     assert any("failed" in e.body for e in at.error)
-    assert at.expander[0].label == "Problems recorded (1)"
-    files = at.dataframe[0].value
+    assert "Problems recorded (1)" in [e.label for e in at.expander]
+    files = files_table(at)
     assert files["Present"].sum() == 1
 
 

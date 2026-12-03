@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from app import common, tables
+from app import common, product_names, tables
 
 FILES = ["quality_report.json", "cleaning_log.json", "dataset_contract.json", "contract_check.json"]
 
@@ -28,7 +28,8 @@ if run is not None:
         summary = quality.get("summary") or {}
         status = quality.get("status")
         (st.success if status == "pass" else st.error)(
-            f"Validation status: **{status}**. Store {quality.get('store_id', '?')}, "
+            f"Validation status: **{status}**. Store "
+            f"{product_names.store_label(quality.get('store_id', '?'))}, "
             f"{quality.get('items_in_scope', '?')} products in scope."
         )
         cols = st.columns(4)
@@ -70,6 +71,8 @@ if run is not None:
             st.subheader("Limitations")
             for item in contract.get("limitations") or []:
                 st.write(f"- {item}")
+        # the contract's own wording stays; a key names any store or product id in it
+        common.mentioned_names(" ".join(str(i) for i in contract.get("limitations") or []))
 
     # ---------------------------------------------------------- Gate 1
     st.header("4. Gate 1: clean data against the contract")

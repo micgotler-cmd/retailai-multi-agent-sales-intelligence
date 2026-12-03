@@ -198,16 +198,16 @@ def test_the_filters_offer_what_the_products_support(crew2_run):
         "Demand group",
         "Products",
     ]
-    assert at.multiselect[0].options == ["FOODS", "HOBBIES"]
-    assert at.multiselect[1].options == ["FOODS_1", "HOBBIES_1"]
+    assert at.multiselect[0].options == ["Food (FOODS)", "Hobbies (HOBBIES)"]
+    assert at.multiselect[1].options == ["Breakfast (FOODS_1)", "Arts & crafts (HOBBIES_1)"]
 
 
 def test_a_category_filter_narrows_departments_products_table_totals_and_picture(crew2_run, drawn):
     at = start(PAGE)
     at.multiselect[0].set_value(["HOBBIES"]).run()
     assert not at.exception
-    assert at.multiselect[1].options == ["HOBBIES_1"]
-    assert set(detail(at)["Product"]) == {"HOBBIES_1_001"}
+    assert at.multiselect[1].options == ["Arts & crafts (HOBBIES_1)"]
+    assert set(detail(at)["Product ID"]) == {"HOBBIES_1_001"}
     forecast = forecast_of(crew2_run)
     one = forecast[forecast["item_id"] == "HOBBIES_1_001"]
     assert metric(at, "Predicted units, 28 days") == f"{one['predicted_units'].sum():,.1f}"
