@@ -16,7 +16,14 @@ from tests.integration.test_data_analyst_crew import happy_script as crew1_scrip
 from tests.integration.test_data_scientist_crew import happy_script as crew2_script
 
 RUN_ID = "20261201-130000-flow01"
-PAGES = ["views/home.py", "views/data_quality.py", "views/eda.py", "views/insights.py"]
+PAGES = [
+    "views/home.py",
+    "views/data_quality.py",
+    "views/eda.py",
+    "views/insights.py",
+    "views/forecast.py",
+    "views/model_evaluation.py",
+]
 
 
 @pytest.fixture

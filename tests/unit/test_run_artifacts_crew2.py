@@ -305,3 +305,65 @@ def test_crew2_files_are_listed_and_has_does_not_open_them(run_dir):
     loaded = load(run_dir)
     assert all(loaded.has(name) for name in ra.CREW2_FILES)
     assert not loaded.has("nothing.csv")
+
+
+# ------------------------------------------------------------------- validation and download
+
+
+def flow_report(run_dir: Path, status="COMPLETED", gate2="pass", run_id=None, **extra) -> None:
+    report = {
+        "run_id": run_id or run_dir.name,
+        "status": status,
+        "gates": {"gate2": {"status": gate2}} if gate2 else {},
+    } | extra
+    (run_dir / ra.FLOW_REPORT_FILE).write_text(json.dumps(report), encoding="utf-8")
+
+
+@pytest.mark.parametrize("status", ["COMPLETED", "COMPLETED_WITH_WARNINGS"])
+def test_a_finished_flow_with_a_passed_gate2_is_validated(run_dir, status):
+    flow_report(run_dir, status)
+    assert load(run_dir).validation()[0] == ra.PASSED
+
+
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        ({"status": "FAILED", "gate2": "fail", "failed_stage": "gate2"}, "FAILED at stage gate2"),
+        ({"status": "SCIENTIST_DONE", "gate2": None}, "not validated"),
+        ({"status": "COMPLETED", "gate2": "fail"}, "not validated"),
+        ({"status": "COMPLETED", "gate2": None}, "not validated"),
+        ({"run_id": "someone-else"}, "another run"),
+    ],
+)
+def test_a_flow_that_failed_or_did_not_pass_gate2_is_not_validated(run_dir, changes, reason):
+    flow_report(run_dir, **changes)
+    state, why = load(run_dir).validation()
+    assert state == ra.FAILED and reason in why
+
+
+def test_an_unreadable_flow_report_is_a_failure_not_a_pass(run_dir):
+    (run_dir / ra.FLOW_REPORT_FILE).write_text("{broken", encoding="utf-8")
+    assert load(run_dir).validation()[0] == ra.FAILED
+
+
+def test_without_a_flow_report_the_run_is_unchecked_unless_crew2_failed(run_dir):
+    assert load(run_dir).validation()[0] == ra.UNCHECKED
+    (run_dir / ra.CREW2_REPORT_FILE).write_text(json.dumps({"status": "failed"}), encoding="utf-8")
+    assert load(run_dir).validation()[0] == ra.FAILED
+    (run_dir / ra.CREW2_REPORT_FILE).write_text(
+        json.dumps({"status": "completed"}), encoding="utf-8"
+    )
+    assert load(run_dir).validation()[0] == ra.UNCHECKED
+
+
+@pytest.mark.parametrize("kind", ["test", "future"])
+def test_the_download_bytes_are_the_file_as_written(run_dir, kind):
+    loaded = load(run_dir)
+    assert loaded.prediction_bytes(kind) == (run_dir / ra.PREDICTION_FILES[kind]).read_bytes()
+
+
+def test_nothing_is_offered_for_a_file_that_fails_the_checks(run_dir):
+    edit_csv(run_dir, "forecast.csv", lambda t: t.__setitem__("actual_units", 1))
+    assert load(run_dir).prediction_bytes("future") is None
+    (run_dir / "forecast.csv").unlink()
+    assert load(run_dir).prediction_bytes("future") is None

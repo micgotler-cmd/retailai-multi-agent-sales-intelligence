@@ -38,6 +38,7 @@ PAGES = {
     "data_quality": "Data Quality",
     "eda": "Exploratory Data Analysis",
     "insights": "Business Insights",
+    "forecast": "Forecast",
     "model_evaluation": "Model Evaluation",
 }
 

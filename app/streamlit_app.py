@@ -36,6 +36,7 @@ PAGES = {
         st.Page("views/insights.py", title="Business Insights", icon=":material/lightbulb:"),
     ],
     "Forecasting": [
+        st.Page("views/forecast.py", title="Forecast", icon=":material/trending_up:"),
         st.Page(
             "views/model_evaluation.py", title="Model Evaluation", icon=":material/monitoring:"
         ),

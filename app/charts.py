@@ -263,3 +263,109 @@ def actual_vs_predicted(df: pd.DataFrame, theme: str | None = None):
     )
     fig.tight_layout()
     return fig
+
+
+# --- Forecast page (P-13 step 2) -----------------------------------------------------------------
+
+
+def history_and_forecast(history: pd.DataFrame, forecast: pd.DataFrame, theme: str | None = None):
+    """A static picture: actual daily sales before the forecast (`history`) and the predictions
+    after it (`forecast`), both sums over the chosen products with columns `date` and `units`.
+
+    The two periods are separated by a vertical line and a shaded forecast region. It is an image
+    for the same reason as `actual_vs_predicted` (D-27): actual sales never go into an
+    interactive chart. Returns a matplotlib Figure.
+    """
+    from matplotlib.dates import DateFormatter
+    from matplotlib.figure import Figure
+
+    colors = _colors(theme)
+    ink = TEXT["dark" if theme == "dark" else "light"]
+    past, future = history.sort_values("date"), forecast.sort_values("date")
+    boundary = future["date"].min() - pd.Timedelta(hours=12)
+    fig = Figure(figsize=(10, 3.8), dpi=140, facecolor="none")
+    ax = fig.subplots()
+    ax.set_facecolor("none")
+    end = future["date"].max() + pd.Timedelta(hours=12)
+    ax.axvspan(boundary, end, color=colors["second"], alpha=0.08, linewidth=0)
+    ax.axvline(boundary, color=ink, linewidth=1, linestyle=":")
+    ax.plot(
+        past["date"],
+        past["units"],
+        color=colors["series"],
+        linewidth=1.8,
+        label="Actual sales (history)",
+    )
+    ax.plot(
+        future["date"],
+        future["units"],
+        color=colors["second"],
+        linewidth=2,
+        linestyle=(0, (5, 3)),
+        label="Forecast (predicted)",
+    )
+    ax.text(
+        boundary,
+        1.0,
+        "  forecast →",
+        transform=ax.get_xaxis_transform(),
+        color=ink,
+        fontsize=8,
+        va="top",
+    )
+    ax.set_ylabel("Units per day (sum over the chosen products)", color=ink, fontsize=9)
+    ax.xaxis.set_major_formatter(DateFormatter("%d %b"))
+    ax.tick_params(colors=ink, labelsize=8, length=0)
+    ax.grid(axis="y", alpha=0.25)
+    for side in ("top", "right", "left", "bottom"):
+        ax.spines[side].set_visible(False)
+    ax.set_ylim(bottom=0)
+    ax.legend(
+        frameon=False, ncols=2, loc="upper center", bbox_to_anchor=(0.5, 1.14), labelcolor=ink
+    )
+    fig.tight_layout()
+    return fig
+
+
+def daily_forecast_line(df: pd.DataFrame, theme: str | None = None) -> alt.Chart:
+    """Predicted units per day (columns `date`, `units`): predictions only, so interactive."""
+    color = _colors(theme)["second"]
+    return (
+        alt.Chart(df)
+        .mark_line(point=alt.OverlayMarkDef(size=36, color=color), strokeWidth=2, color=color)
+        .encode(
+            x=alt.X("date:T", axis=alt.Axis(title=None, format="%d %b", grid=False)),
+            y=alt.Y("units:Q", axis=_axis("Predicted units per day")),
+            tooltip=[
+                alt.Tooltip("date:T", title="Day"),
+                alt.Tooltip("units:Q", title="Predicted units", format=".1f"),
+            ],
+        )
+        .properties(height=280)
+    )
+
+
+def total_bars(rows: list[dict], theme: str | None = None) -> alt.Chart:
+    """Predicted 28-day totals per product, largest first (predictions only)."""
+    df = pd.DataFrame(rows)
+    return (
+        alt.Chart(df)
+        .mark_bar(color=_colors(theme)["second"], **BAR)
+        .encode(
+            y=alt.Y(
+                "Product:N",
+                sort=list(df["Product"]),
+                title=None,
+                # every product keeps its full name
+                axis=alt.Axis(ticks=False, labelOverlap=False, labelLimit=200),
+            ),
+            x=alt.X("28-day total:Q", axis=_axis("Predicted units, 28-day total")),
+            tooltip=[
+                alt.Tooltip("Product:N"),
+                alt.Tooltip("Demand group:N"),
+                alt.Tooltip("28-day total:Q", format=".1f"),
+                alt.Tooltip("Average per day:Q", format=".2f"),
+            ],
+        )
+        .properties(height=max(120, 24 * len(df)))
+    )

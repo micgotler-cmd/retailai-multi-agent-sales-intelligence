@@ -272,3 +272,91 @@ def item_rows(metrics: dict) -> list[dict]:
 def item_groups(metrics: dict) -> dict[str, str]:
     """Product id to demand group, from the final-test scores (the filters of the pages)."""
     return {item: v["demand_group"] for item, v in metrics["test"]["per_item"].items()}
+
+
+# --- Forecast page (P-13 step 2): predictions only ------------------------------------------------
+# Everything here is built from forecast.csv (predicted units) and the demand groups in
+# metrics.json. The only arithmetic is adding up predictions for the chosen products.
+
+CATEGORY_PARTS = 1  # FOODS_1_001: category FOODS, department FOODS_1 (the M5 id format)
+DEPARTMENT_PARTS = 2
+
+
+def item_catalog(item_ids: list[str], groups: dict[str, str]) -> list[dict]:
+    """Category, department and demand group of each product, for the filters."""
+    catalog = []
+    for item in sorted(item_ids):
+        parts = item.split("_")
+        catalog.append(
+            {
+                "item": item,
+                "category": "_".join(parts[:CATEGORY_PARTS]),
+                "department": "_".join(parts[:DEPARTMENT_PARTS]),
+                "demand_group": groups.get(item, "unknown"),
+            }
+        )
+    return catalog
+
+
+def filter_catalog(
+    catalog: list[dict],
+    categories: list[str] | None = None,
+    departments: list[str] | None = None,
+    groups: list[str] | None = None,
+) -> list[dict]:
+    """The products matching every given filter (None means no restriction)."""
+    return [
+        row
+        for row in catalog
+        if (categories is None or row["category"] in categories)
+        and (departments is None or row["department"] in departments)
+        and (groups is None or row["demand_group"] in groups)
+    ]
+
+
+def values_of(catalog: list[dict], key: str) -> list[str]:
+    """The distinct values of a catalog column; demand groups in high, medium, low order."""
+    found = {row[key] for row in catalog}
+    if key == "demand_group":
+        ordered = [g for g in GROUPS if g in found]
+        return ordered + sorted(found - set(ordered))
+    return sorted(found)
+
+
+def daily_forecast(forecast, items: list[str]):
+    """Predicted units per day summed over the products (columns `date`, `units`)."""
+    chosen = forecast[forecast["item_id"].isin(items)]
+    daily = chosen.groupby("forecast_date", as_index=False)["predicted_units"].sum()
+    return daily.rename(columns={"forecast_date": "date", "predicted_units": "units"})
+
+
+def total_rows(forecast, catalog: list[dict]) -> list[dict]:
+    """One row per product: the predicted total over the horizon and per day, largest first."""
+    rows = []
+    for entry in catalog:
+        units = forecast.loc[forecast["item_id"] == entry["item"], "predicted_units"]
+        if units.empty:
+            continue
+        rows.append(
+            {
+                "Product": entry["item"],
+                "Category": entry["category"],
+                "Department": entry["department"],
+                "Demand group": entry["demand_group"],
+                "28-day total": float(units.sum()),
+                "Average per day": float(units.mean()),
+            }
+        )
+    return sorted(rows, key=lambda r: (-r["28-day total"], r["Product"]))
+
+
+def forecast_table(forecast, items: list[str]):
+    """The detailed forecast rows of the products: product, date, predicted units."""
+    chosen = forecast[forecast["item_id"].isin(items)].sort_values(["item_id", "forecast_date"])
+    return chosen.rename(
+        columns={
+            "item_id": "Product",
+            "forecast_date": "Date",
+            "predicted_units": "Predicted units",
+        }
+    )[["Product", "Date", "Predicted units"]].reset_index(drop=True)

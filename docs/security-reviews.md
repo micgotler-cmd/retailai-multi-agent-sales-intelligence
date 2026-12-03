@@ -109,3 +109,27 @@ Start a fresh server (`uv run streamlit run app/streamlit_app.py --server.port 8
 8. Actual vs predicted: a picture (hover shows no toolbar, no "Show data"); change the Demand group and Products filters and see it redraw; clearing all products shows a message.
 9. Report and Model card tabs: a banner naming the source (agent or template); no links or images; no `report_source` text.
 10. Switch the run in the sidebar to the other two local runs (`20261201-094833-5d2878`, older metrics schema 2.0.0; `20261126-171701-c72df7`, the demo run, whose reports show the fallback banners): both render without an error. A run without any Crew 2 file gets a clear message instead of the page; no such run exists locally, it is covered by tests.
+
+## Forecast page and Home update (P-13 step 2, 2026-12-03)
+
+| Check | Result |
+|---|---|
+| Actual sales | Only in the history part of one static picture (`charts.history_and_forecast`), 84 days of daily sums from the narrow aggregator (D-27). Every interactive chart, table and the download hold predictions only (tests; in the browser the picture has no chart toolbar) |
+| Download | `RunArtifacts.prediction_bytes()` returns the file only if it passes `predictions()`; the page reads no file itself. The download is `forecast.csv` byte for byte, whatever the filters. The interactive tables have Streamlit's built-in export, which holds predictions only |
+| Failed runs | `RunArtifacts.validation()`: a forecast from a Flow that failed, did not finish, did not pass Gate 2, has an unreadable report or another run's report, or from a Crew 2 that reports failure, is neither shown nor offered. A run made without the Flow is shown with a "not validated" warning |
+| Agent and error text on Home | Flow errors and warnings go through `plain_markdown` |
+| Model file | Not loaded (test) |
+
+**Real-browser check** (Chrome, fresh server, run `20261201-134501-fbe260`, opened directly at `/forecast`): header, filters, picture with the divider and shaded forecast region (dark theme), daily and 28-day views, detailed table, download button and the Home page's Flow section. The category filter FOODS showed 13 products and 716.8 units, equal to a direct sum of `forecast.csv`. Two cosmetic faults that no test had seen were fixed, each now tested: the 28-day bar chart hid every other product name and truncated the rest, and the daily line had points in another color. The download button was not clicked in the browser; its bytes are covered by tests.
+
+**Open, not changed here:** the run picker takes a run's status from Crew 1's report only, so a Flow run that failed after Crew 1 is listed as "completed" and can be the default (the Forecast and Home pages flag it); the Model Evaluation page does not yet warn about a run that failed validation.
+
+### Manual checklist, Forecast page and Home
+1. Open `http://localhost:8503/forecast` on a fresh server: header with Ridge, the model version and 23 May 2016 to 19 June 2016; a green note that the Flow ended and Gate 2 passed.
+2. 20 of 20 products, 953.6 predicted units, 34.1 per day.
+3. Remove HOBBIES and HOUSEHOLD from Category: 13 products, 716.8 units, 25.6 per day.
+4. The history picture: sales left of the dotted line, forecast shaded right of it; hovering shows no "Show data".
+5. Switch View to "28-day total": every product name is readable.
+6. Download `forecast.csv`: columns `run_id` to `model_version`, no actual sales.
+7. Select `20261201-094833-5d2878`: a "not validated by the Flow" warning.
+8. Home: Crew 2 in the diagram, the Flow result, three passed gates, Crew 2 outputs.

@@ -71,6 +71,8 @@ PREDICTION_COLUMNS = {
         "model_version",
     ],
 }
+PASSED, FAILED, UNCHECKED = "passed", "failed", "unchecked"  # RunArtifacts.validation()
+FLOW_PASSED_STATUSES = ("COMPLETED", "COMPLETED_WITH_WARNINGS")
 REPORT_AGENT_MARKER = "<!-- report_source: agent -->"
 REPORT_FALLBACK_MARKER = "<!-- report_source: template -->"
 ACTUAL_SALES_NAMES = frozenset({"units_sold", "sales", "target", "y", "y_true"})
@@ -193,6 +195,46 @@ class RunArtifacts:
             return None, [f"{name}: {p}" for p in problems]
         table["forecast_date"] = pd.to_datetime(table["forecast_date"], format="%Y-%m-%d")
         return table, []
+
+    def prediction_bytes(self, kind: str, metrics: dict | None = None) -> bytes | None:
+        """The forecast file exactly as written, for a download, or None unless it passes
+        `predictions()` (so a file with an actual-sales column or another run's file is never
+        offered)."""
+        table, _ = self.predictions(kind, metrics)
+        if table is None:
+            return None
+        try:
+            return (self.path / PREDICTION_FILES[kind]).read_bytes()
+        except OSError:
+            return None
+
+    def validation(self) -> tuple[str, str]:
+        """Whether this run's forecast passed validation, with a sentence that says why.
+
+        PASSED: the Flow finished and Gate 2 passed. FAILED: the Flow failed, did not finish,
+        its report is unreadable or belongs to another run, or Crew 2 reports failure; such a
+        forecast must not be shown as usable. UNCHECKED: no Flow report (a run made by the crews
+        on their own), so Gate 2 never looked at it.
+        """
+        if self.has(FLOW_REPORT_FILE):
+            report = self.json(FLOW_REPORT_FILE)
+            if report is None:
+                return FAILED, "The Flow report cannot be read."
+            if report.get("run_id") != self.run_id:
+                return FAILED, "The Flow report belongs to another run."
+            status = report.get("status")
+            gates = report.get("gates")
+            gate2 = gates.get("gate2") if isinstance(gates, dict) else None
+            passed = isinstance(gate2, dict) and gate2.get("status") == "pass"
+            if status in FLOW_PASSED_STATUSES and passed:
+                return PASSED, f"The Flow ended {status} and Gate 2 passed."
+            stage = report.get("failed_stage")
+            where = f" at stage {stage}" if stage else ""
+            return FAILED, f"The Flow ended {status}{where}, so this forecast is not validated."
+        crew2 = self.json(CREW2_REPORT_FILE) if self.has(CREW2_REPORT_FILE) else None
+        if crew2 is not None and crew2.get("status") != "completed":
+            return FAILED, f"The Data Scientist Crew reports status {crew2.get('status')!r}."
+        return UNCHECKED, "This run was not made by the Flow, so Gate 2 has not checked it."
 
     def report_text(self, name: str) -> tuple[str | None, str | None]:
         """A report text without its internal source marker, and its source.
