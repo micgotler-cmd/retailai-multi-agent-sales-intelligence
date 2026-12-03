@@ -2,6 +2,8 @@
 
 Four weeks, two developers. Schedule source: section 16 of [project-specification.md](project-specification.md). Ownership follows T-11 (see [agents-and-tasks.md](agents-and-tasks.md)): Developer A does data and Crew 1, Developer B does ML and Crew 2, and the Flow, Agent 7, RAG, Supabase, end-to-end testing and the presentation are shared. Developer A is Lilach, Developer B is Michal (T-11, confirmed 2026-11-18). Open choices: [decisions.md](decisions.md).
 
+Drafts pending approval: [remaining MVP tasks](remaining-mvp-plan.md), [Agent 7 and RAG](agent7-rag-implementation-plan.md); context: [parallel session handover](parallel-session-handover.md).
+
 **Priority order:** 1. mandatory academic requirements, 2. working end-to-end forecasting, 3. Agent 7 and RAG, 4. Supabase, 5. optional improvements. **MVP milestone:** end of week 3, a local end-to-end run (both crews, both gates, Streamlit) with no RAG and no Supabase.
 
 ```mermaid
