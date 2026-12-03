@@ -104,6 +104,8 @@ def test_the_page_is_registered_in_the_navigation():
 
 
 def test_the_headline_numbers_are_the_values_in_metrics(crew2_run):
+    flow = {"run_id": crew2_run.name, "status": "COMPLETED", "gates": {"gate2": {"status": "pass"}}}
+    (crew2_run / "flow_report.json").write_text(json.dumps(flow), encoding="utf-8")
     metrics = metrics_of(crew2_run)
     labels = {m.label: m for m in start(PAGE).metric}
     model = {"ridge": "Ridge", "random_forest": "Random Forest"}[metrics["selected_model"]]
