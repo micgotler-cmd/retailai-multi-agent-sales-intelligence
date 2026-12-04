@@ -18,7 +18,7 @@ Do not duplicate requirements in other files; link to them.
 ## Development rules
 
 - Work on one small, focused task at a time. Describe the plan first; wait for approval before large changes. Never generate the whole application at once.
-- Mandatory work first: Flow, both crews, eight artifacts, forecasts. **Updated 2026-12-04 (D-16):** Agent 7/RAG are now built before the remaining MVP items (owner Lilach; order in [docs/remaining-mvp-plan.md](docs/remaining-mvp-plan.md)); Supabase still comes after the MVP gate.
+- Mandatory work first: Flow, both crews, eight artifacts, forecasts. **Updated 2026-12-04 (D-16, amended the same day):** UI/UX redesign part 1 (the items without an Agent 7 dependency, [docs/ui-ux-redesign-plan.md](docs/ui-ux-redesign-plan.md)) comes first, then Agent 7/RAG, then redesign part 2; all of these before the remaining MVP items (owner Lilach; order in [docs/remaining-mvp-plan.md](docs/remaining-mvp-plan.md)); Supabase still comes after the MVP gate.
 - Deterministic Python tools do all numeric work (ETL, features, training, metrics, citation checks). LLM agents reason, orchestrate and explain; they never compute metrics or edit data themselves.
 - Never assume a dataset field exists; check the real files. M5 has no promotion or discount field.
 - Prevent leakage: chronological splits only, test data never used for training or tuning, no unknown future features.

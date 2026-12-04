@@ -1,6 +1,6 @@
 # Roadmap and Remaining Work
 
-> **Revised 2026-12-04** after #54, following the developers' joint decision to build Agent 7 and RAG first (D-16). Status of single tasks: [progress.md](progress.md); requirements: [project-specification.md](project-specification.md); decisions: [decisions.md](decisions.md). Replaces the order of the draft of 2026-12-02.
+> **Revised 2026-12-04** after #54, following the developers' joint decision to build Agent 7 and RAG first (D-16); **amended the same day (D-16):** UI/UX redesign part 1 comes before Agent 7. Status of single tasks: [progress.md](progress.md); requirements: [project-specification.md](project-specification.md); decisions: [decisions.md](decisions.md). Replaces the order of the draft of 2026-12-02.
 
 ## State of `dev` on 2026-12-04
 
@@ -14,10 +14,11 @@
 
 | Step | Work | Owner | Needs |
 |---|---|---|---|
-| **1 (now)** | **Agent 7 and RAG**, fully implemented and integrated into `dev` ([handover](agent7-handover.md), [plan](agent7-rag-implementation-plan.md)) | Lilach; Michal reviews | `chromadb` re-audit first; D-14, T-14, T-21; the phase-gate question in D-16; paid calls approved by both |
+| **0 (now)** | **UI/UX redesign part 1**: E-1, E-2, E-3, E-6, E-7, E-9 and E-10 of the [redesign plan](ui-ux-redesign-plan.md) (DT-043), the items that do not depend on Agent 7 | Lilach; Michal reviews | The phase-gate question of D-16 settled before the first UI code PR; D-12, D-27, D-28, D-29 and T-04 unchanged |
+| **1 (next)** | **Agent 7 and RAG**, fully implemented and integrated into `dev` ([handover](agent7-handover.md), [plan](agent7-rag-implementation-plan.md)) | Lilach; Michal reviews | `chromadb` re-audit first; D-14, T-14, T-21; the phase-gate question in D-16; paid calls approved by both |
 | 2 | Remaining bug fixes and UI improvements ([backlog](deferred-tasks.md)) | Shared | PR review |
 | 3 | Run History / Logs (M-23, mandatory) | Shared | The D-12 amendment is the approved policy |
-| 4 | Home and Recommendations page updates (O-06) | Shared | Step 1 |
+| 4 | UI/UX redesign part 2: E-4, E-5 and E-8 (Dashboard, Product Explorer, AI Advisor, which replaces the Recommendations page, O-06) | Shared | Step 1 |
 | 5 | Final security review and regression testing | Both | Steps 1 to 4 |
 | 6 | End-to-end validation (a real run only with both developers' approval) | Both | Step 5 |
 | 7 | Final README and documentation, including the Hebrew presentation guide | Shared | The complete system |
