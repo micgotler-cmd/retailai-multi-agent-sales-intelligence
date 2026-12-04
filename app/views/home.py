@@ -66,7 +66,14 @@ else:
         f"Demand groups: {groups['high']} high, {groups['medium']} medium, {groups['low']} low "
         "(decision T-03). Split by day (T-09): "
         + "; ".join(f"{name} d_{r.first_day} to d_{r.last_day}" for name, r in scope.split.items())
-        + ". Patterns and models use the training period only; the test period stays hidden."
+        + "."
+    )
+    fitted, test = scope.split["validation"].last_day, scope.split["test"]
+    st.caption(
+        "Product selection (T-03) and the exploratory analysis use the training period only. The "
+        f"tested model was fitted through day {fitted} and scored once on days {test.first_day} "
+        f"to {test.last_day}; the model behind the future forecast was refitted through day "
+        f"{test.last_day} and has no score of its own."
     )
     with st.expander("Product names (synthetic)"):
         st.dataframe(

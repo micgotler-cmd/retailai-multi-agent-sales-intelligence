@@ -106,6 +106,25 @@ class ReportRead:
     data: dict | None = None
 
 
+# Review states of a run's results (RunArtifacts.review()).
+VALIDATED, VALIDATED_WITH_WARNINGS = "validated", "validated with warnings"
+UNVALIDATED, INCOMPLETE = "unvalidated", "incomplete"  # FAILED is shared with validation()
+APPROVED_STATES = (VALIDATED, VALIDATED_WITH_WARNINGS)
+
+
+@dataclass(frozen=True)
+class Review:
+    """Whether a run's results may be presented as validated, and why."""
+
+    state: str  # VALIDATED, VALIDATED_WITH_WARNINGS, FAILED, UNVALIDATED or INCOMPLETE
+    message: str
+    warnings: tuple[str, ...] = ()  # the Flow's warnings of a validated run
+
+    @property
+    def approved(self) -> bool:
+        return self.state in APPROVED_STATES
+
+
 @dataclass(frozen=True)
 class RunSummary:
     """One line of the run list."""
@@ -258,6 +277,47 @@ class RunArtifacts:
         if crew2 is not None and crew2.get("status") != "completed":
             return FAILED, f"The Data Scientist Crew reports status {crew2.get('status')!r}."
         return UNCHECKED, "This run was not made by the Flow, so Gate 2 has not checked it."
+
+    def review(self) -> Review:
+        """validation() in more detail, for pages that still show the results of a run that
+        did not pass: a Flow run that passed (with or without warnings), a failed one, one
+        that has not finished, and one that nothing validated."""
+        if self.has(FLOW_REPORT_FILE):
+            read = self.report_file(FLOW_REPORT_FILE)
+            if read.state != OK:
+                why = "cannot be read" if read.state == UNREADABLE else "belongs to another run"
+                return Review(UNVALIDATED, f"The Flow report {why}.")
+            status = read.data.get("status")
+            stage = read.data.get("failed_stage")
+            if status == "FAILED":
+                where = f" at stage {stage}" if stage else ""
+                return Review(FAILED, f"The Flow ended FAILED{where}.")
+            if status not in FLOW_PASSED_STATUSES:
+                return Review(
+                    INCOMPLETE, f"The Flow has not finished (last recorded status: {status})."
+                )
+            state, why = self.validation()
+            if state != PASSED:
+                return Review(
+                    UNVALIDATED, f"The Flow ended {status}, but Gate 2 is not recorded as passed."
+                )
+            if status == "COMPLETED":
+                return Review(VALIDATED, why)
+            warnings = read.data.get("warnings")
+            warnings = warnings if isinstance(warnings, list) else []
+            return Review(VALIDATED_WITH_WARNINGS, why, tuple(str(w) for w in warnings))
+        read = self.report_file(CREW2_REPORT_FILE)
+        if read.state in (UNREADABLE, FOREIGN):
+            why = "cannot be read" if read.state == UNREADABLE else "belongs to another run"
+            return Review(UNVALIDATED, f"The Data Scientist Crew report {why}.")
+        status = read.data.get("status") if read.data else None
+        if status == "failed":
+            return Review(FAILED, "The Data Scientist Crew reports that it failed.")
+        if status == "running":
+            return Review(INCOMPLETE, "The Data Scientist Crew has not finished.")
+        return Review(
+            UNVALIDATED, "This run was not made by the Flow, so Gate 2 has not checked it."
+        )
 
     def report_text(self, name: str) -> tuple[str | None, str | None]:
         """A report text without its internal source marker, and its source.

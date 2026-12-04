@@ -45,12 +45,33 @@ def _frame(rows: list[dict]) -> None:
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
-def _flow_status(run: ra.RunArtifacts) -> str | None:
-    report = run.json(ra.FLOW_REPORT_FILE)
-    if not report:
-        return None
-    status, stage = report.get("status"), report.get("failed_stage")
-    return f"The Flow ended {status}" + (f" at stage {stage}" if stage else "")
+# Review state -> (Streamlit message, headline)
+HEADLINES = {
+    ra.VALIDATED: ("success", "Validated run."),
+    ra.VALIDATED_WITH_WARNINGS: ("success", "Validated run, completed with warnings."),
+    ra.FAILED: ("error", "Failed run: these results are not validated."),
+    ra.UNVALIDATED: ("warning", "Unvalidated run."),
+    ra.INCOMPLETE: ("warning", "Incomplete run: these results are not validated."),
+}
+DIAGNOSTIC = (
+    "**Unvalidated: for diagnosis only.** These are not approved forecasting results; do not "
+    "report them or plan with them."
+)
+
+
+def _status(review: ra.Review) -> None:
+    level, headline = HEADLINES[review.state]
+    text = f"**{headline}** {review.message}"
+    if review.state == ra.VALIDATED_WITH_WARNINGS:
+        text += " The forecast passed validation; the warnings below are not a validation failure."
+    getattr(st, level)(common.plain_markdown(text))
+    for warning in review.warnings:
+        st.caption(common.plain_markdown(f"Warning: {warning}"))
+
+
+def _diagnostic_note(review: ra.Review) -> None:
+    if not review.approved:
+        st.warning(DIAGNOSTIC)
 
 
 def _metrics(run: ra.RunArtifacts) -> dict | None:
@@ -59,7 +80,6 @@ def _metrics(run: ra.RunArtifacts) -> dict | None:
         st.warning(
             "This run has no `metrics.json`, so there is nothing to evaluate: the Data Scientist "
             "Crew (Crew 2) did not finish for this run."
-            + (f" {_flow_status(run)}." if _flow_status(run) else "")
         )
         return None
     metrics, problems = run.metrics()
@@ -85,21 +105,24 @@ def _banner(kind: str) -> None:
         )
 
 
-def _kpis(metrics: dict) -> None:
+def _kpis(metrics: dict, review: ra.Review) -> None:
     gain = tables.improvement(metrics)
     model = tables.model_name(metrics["selected_model"])
+    mark = "" if review.approved else " (unvalidated)"
+    _diagnostic_note(review)
     cols = st.columns(4)
     cols[0].metric(
-        f"{model}: test MAE",
+        f"{model}: test MAE{mark}",
         f"{gain['model']:.4f}",
         help="Mean absolute error, units per item-day, final test window.",
     )
-    cols[1].metric(f"{model}: test RMSE", f"{metrics['test']['overall']['rmse']:.4f}")
-    cols[2].metric("Seasonal Naive: test MAE", f"{gain['baseline']:.4f}")
+    cols[1].metric(f"{model}: test RMSE{mark}", f"{metrics['test']['overall']['rmse']:.4f}")
+    cols[2].metric(f"Seasonal Naive: test MAE{mark}", f"{gain['baseline']:.4f}")
     cols[3].metric(
-        "Improvement in MAE",
+        f"Improvement in MAE{mark}",
         f"{gain['percent']:.1f}%",
         delta=f"{gain['absolute']:.4f} units per item-day",
+        delta_color="normal" if review.approved else "off",
         help="Lower error than Seasonal Naive on the final test window (one 28-day measurement).",
     )
 
@@ -259,22 +282,23 @@ def _report(run: ra.RunArtifacts, name: str, what: str) -> None:
 st.title("Model Evaluation")
 run = common.selected_run()
 if run is not None:
+    review = run.review()
+    _status(review)
     metrics = _metrics(run)
     if metrics is not None:
         theme, selected = _theme(), tables.model_name(metrics["selected_model"])
         _header(run, metrics)
-        _kpis(metrics)
+        _kpis(metrics, review)
         _limitations(run)
-        backtest, final, groups, actual, report, card = st.tabs(TABS)
-        with backtest:
-            _backtest(metrics, selected, theme)
-        with final:
-            _final_test(metrics, selected, theme)
-        with groups:
-            _by_group(metrics, selected, theme)
-        with actual:
-            _actual_vs_predicted(run, metrics, theme)
-        with report:
-            _report(run, REPORT, "evaluation report")
-        with card:
-            _report(run, CARD, "model card")
+        views = (
+            lambda: _backtest(metrics, selected, theme),
+            lambda: _final_test(metrics, selected, theme),
+            lambda: _by_group(metrics, selected, theme),
+            lambda: _actual_vs_predicted(run, metrics, theme),
+            lambda: _report(run, REPORT, "evaluation report"),
+            lambda: _report(run, CARD, "model card"),
+        )
+        for tab, view in zip(st.tabs(TABS), views, strict=True):
+            with tab:
+                _diagnostic_note(review)  # a tab may be read without the top of the page
+                view()

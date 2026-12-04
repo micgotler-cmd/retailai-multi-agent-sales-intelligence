@@ -1,6 +1,14 @@
 # Remaining MVP Tasks: Proposed Plan
 
-> **DRAFT — Pending Approval.** Proposed on 2026-12-02; refreshed at `origin/dev` `ed8dc8c` (#48). Status lives in [progress.md](progress.md); requirements in [project-specification.md](project-specification.md). Re-check each item before starting it.
+> **Updated 2026-12-03** after #52, from the draft of 2026-12-02. The two-PR plan below was approved by both developers; the phase gate, the release and any real run are separate approvals. Status lives in [progress.md](progress.md); requirements in [project-specification.md](project-specification.md).
+
+## Approved next steps (2026-12-03)
+
+1. **PR 1** (`feature/docs-and-fixes`): README, Home caption, Model Evaluation review status, guide and trackers.
+2. **PR 2** (`feature/run-history`): Run History / Logs (M-23) under the D-12 amendment.
+3. Phase gate, including the ChromaDB re-audit; then the release into `main`; then presentation and video. Each needs its own approval.
+
+Outstanding requirement item: pipeline execution and dataset selection in the UI (D-29). Done since the draft: the Forecast page and the Home update (#50, #51). The table below keeps the original order for reference.
 
 ## MVP gate
 
@@ -9,8 +17,8 @@
 | Requirement area | State on 2026-12-02 |
 |---|---|
 | Crews, Flow, gates, eight artifacts (M-01 to M-11), forecasting and security (M-16 to M-22), contract (M-24) | Built and gate-checked up to P-10 |
-| M-13, M-23 screens | Data screens and Model Evaluation merged; remaining forecast page and Run History open |
-| M-15 README | Out of date |
+| M-13, M-23 screens | All screens merged except Run History / Logs |
+| M-15 README | Rewritten in PR 1 |
 | M-14 presentation, demo, deliverables | Not started (P-17) |
 | M-12 PR from each developer | Both have merged PRs; confirm at submission |
 

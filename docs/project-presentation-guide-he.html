@@ -38,7 +38,7 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-al
 <main>
 <h1 id="h1">RetailAI — Multi-Agent Sales Intelligence</h1>
 <h2 id="h2">מדריך פרויקט והכנה למצגת ולהדגמה חיה</h2>
-<p><strong>עודכן:</strong> 2026-12-03 · <strong>מצב הקוד:</strong> <code>dev</code> לאחר PR #51, ובנוסף שמות התצוגה הבדויים (ענף <code>feature/product-names</code>, טרם מוזג) · <strong>ריצה להדגמה:</strong> <code>20261201-134501-fbe260</code></p>
+<p><strong>עודכן:</strong> 2026-12-03 · <strong>מצב הקוד:</strong> <code>dev</code> לאחר PR #52, כולל התיקונים של ענף <code>feature/docs-and-fixes</code> (README, כיתוב ב-Home, סטטוס אימות ב-Model Evaluation) · <strong>ריצה להדגמה:</strong> <code>20261201-134501-fbe260</code></p>
 <blockquote>
 <p><strong>איך לקרוא את המספרים במסמך</strong></p>
 <ul>
@@ -728,7 +728,7 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-al
 </tr>
 <tr>
 <td></td>
-<td>כפתור הפעלת ריצה מהאפליקציה, CI אוטומטי</td>
+<td>הפעלת ריצה ובחירת dataset מתוך האפליקציה (פריט MVP פתוח, D-29), CI אוטומטי</td>
 </tr>
 </tbody>
 </table></div>
@@ -768,13 +768,13 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-al
 <ol>
 <li>כותרת <strong>RetailAI: sales intelligence</strong> ופסקת הסבר.</li>
 <li><strong>תרשים התהליך</strong>: קבצי M5 → Crew 1 → Gate 1 → Crew 2 → Gate 2 → האפליקציה (קו מקווקו: תוצרי צוות 1 מוצגים גם ישירות).</li>
-<li><strong>Data scope</strong>: <strong>Store</strong> Westside Market (<code>CA_1</code>), <strong>Products</strong> 20, <strong>Forecast horizon</strong> 28 days, ושורת הסבר על קבוצות הביקוש והחלוקה לתקופות.</li>
+<li><strong>Data scope</strong>: <strong>Store</strong> Westside Market (<code>CA_1</code>), <strong>Products</strong> 20, <strong>Forecast horizon</strong> 28 days, ושתי שורות הסבר: קבוצות הביקוש והחלוקה לתקופות; ואילו ימים משמשים כל שלב (בחירת מוצרים וניתוח: אימון בלבד; המודל הנבדק אומן עד יום 1913 ונוקד פעם אחת על 1914–1941; מודל התחזית אומן מחדש עד 1941 ואין לו ציון).</li>
 <li><strong>Product names (synthetic)</strong> (נפתח בלחיצה): כל 20 המוצרים עם שם, מזהה, קטגוריה, מחלקה וקבוצת ביקוש.</li>
 <li><strong>Selected run → Flow</strong>: הודעה צהובה &quot;The Flow ended COMPLETED_WITH_WARNINGS and Gate 2 passed.&quot;; טבלת <strong>Gate / Result</strong> (ingestion, gate1, gate2: ✅ pass); ושורת אזהרה על ה-Fallback של התובנות.</li>
 <li><strong>Crew 1: Data Analyst</strong> ו-<strong>Crew 2: Data Scientist</strong>, באותה תבנית: סטטוס, מי כתב את הטקסט, קריאות LLM ו-tokens מול המכסה, סיבת Fallback ו-<strong>Problems recorded</strong> אם יש.</li>
 <li><strong>Total Flow usage</strong>: סך הקריאות וה-tokens מול תקציב ה-Flow המקורי, היתרה, וטבלה לפי צוות.</li>
 <li><strong>Crew 1 outputs</strong> ו-<strong>Crew 2 outputs</strong>: טבלאות File / What it is / Present.</li>
-<li><strong>Run the pipeline</strong>: פקודות להרצה (אין כפתור).</li>
+<li><strong>Run the pipeline</strong>: פקודות להרצה. אין כפתור: במכוון, כי ריצה עולה כסף (D-29, ראו פרק 11).</li>
 </ol>
 <p><strong>דוגמה אמיתית:</strong></p>
 <div class="tw"><table>
@@ -1030,7 +1030,8 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-al
 </tr>
 </tbody>
 </table></div>
-<p><strong>מה רואים:</strong></p>
+<p><strong>מה רואים:</strong>
+0. <strong>באנר אימות</strong> בראש המסך (ראו טבלה למטה). בריצה שלנו ירוק: <strong>Validated run, completed with warnings</strong>, עם הבהרה שהאזהרה אינה כישלון אימות.</p>
 <ol>
 <li>שורת פרטים: מודל Ridge (alpha = 100.0), גרסה, 20 מוצרים בחנות Westside Market (<code>CA_1</code>); <strong>הבחירה נעשית בכלל קבוע בקוד</strong>.</li>
 <li>ארבעה מדדים: <strong>Ridge: test MAE 1.3496</strong> · <strong>Ridge: test RMSE 2.2927</strong> · <strong>Seasonal Naive: test MAE 1.6536</strong> · <strong>Improvement in MAE 18.4%</strong> (0.3039 יחידות למוצר-יום).</li>
@@ -1068,6 +1069,43 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-al
 <tr>
 <td><strong>Model card</strong></td>
 <td><code>model_card.md</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>באנר האימות, לפי מצב הריצה:</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>מצב</th>
+<th>מה רואים</th>
+<th>הציונים</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flow עבר (<code>COMPLETED</code>)</td>
+<td>ירוק: Validated run</td>
+<td>רגילים</td>
+</tr>
+<tr>
+<td><code>COMPLETED_WITH_WARNINGS</code> ו-Gate 2 עבר</td>
+<td>ירוק: Validated run, completed with warnings, והאזהרות מתחתיו</td>
+<td>רגילים</td>
+</tr>
+<tr>
+<td>הריצה נכשלה</td>
+<td>אדום: Failed run</td>
+<td>מסומנים <strong>(unvalidated)</strong>, לאבחון בלבד, עם אזהרה בכל לשונית</td>
+</tr>
+<tr>
+<td>לא נבדקה (למשל לא דרך Flow)</td>
+<td>צהוב: Unvalidated run</td>
+<td>כנ&quot;ל</td>
+</tr>
+<tr>
+<td>לא הסתיימה</td>
+<td>צהוב: Incomplete run</td>
+<td>כנ&quot;ל</td>
 </tr>
 </tbody>
 </table></div>
@@ -1725,7 +1763,7 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-al
 <tr>
 <td><strong>Automated testing</strong></td>
 <td>בדיקות אוטומטיות</td>
-<td>1,169 בדיקות עברו בהרצה המלאה האחרונה (2026-12-03, כולל שמות התצוגה); ב-Phase gate (2026-12-01): 873</td>
+<td>1,195 בדיקות עברו בהרצה המלאה האחרונה (2026-12-03, ענף <code>feature/docs-and-fixes</code>); ב-Phase gate (2026-12-01): 873</td>
 <td>שינוי לא שובר בשקט</td>
 </tr>
 <tr>
@@ -2023,6 +2061,10 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-al
 <td>ריצה אמיתית: כ-58 אלף tokens ב-<code>gpt-4.1-mini</code>; להערכתנו כמה סנטים. <em>(לאמת מול חשבון OpenAI)</em></td>
 </tr>
 <tr>
+<td>למה אין כפתור הרצה באפליקציה?</td>
+<td>ריצה קוראת ל-OpenAI ועולה כסף, ולכן היא מופעלת במכוון משורת הפקודה. מפרט הצוות מזכיר הפעלה מ-Home; זה פריט פתוח, ואם נבנה אותו נדרוש אישור, תקציב, מניעת ריצה כפולה ודיווח התקדמות.</td>
+</tr>
+<tr>
 <td>מה ה-AI רואה?</td>
 <td>סיכומים ועובדות בלבד, לא שורות נתונים. גם לא את השמות הבדויים.</td>
 </tr>
@@ -2051,52 +2093,42 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-al
 <tbody>
 <tr>
 <td>1</td>
-<td><code>README.md</code> עדיין כתוב &quot;no application code yet&quot;, ומתאר מסכי recommendations ו-run history</td>
-<td><strong>לא נכון</strong>; לעדכן לפני הגשה</td>
-</tr>
-<tr>
-<td>2</td>
 <td>מסך <strong>Run History / Logs</strong> נדרש (M-23) ולא נבנה</td>
 <td>לא להציג כקיים</td>
 </tr>
 <tr>
+<td>2</td>
+<td>מפרט הצוות (סעיף 11) מזכיר ב-Home &quot;בחירת dataset, הפעלת pipeline וסטטוס&quot;. יש רק סטטוס ופקודות. הנחיות המרצה דורשות ממשק Streamlit/Flask ולא הפעלה מתוכו</td>
+<td>פריט MVP <strong>פתוח</strong> (D-29); לשאול את המרצה לפני ההגשה</td>
+</tr>
+<tr>
 <td>3</td>
-<td>טקסט ב-Home: &quot;Patterns and models use the training period only; the test period stays hidden&quot;</td>
-<td><strong>לא מדויק</strong>: ה-EDA ובחירת המוצרים משתמשים באימון בלבד, אבל המודל למבחן אומן עד יום 1913 והמודל לתחזית עד 1941</td>
+<td>מסך Forecast עדיין מאפשר הורדה בריצה שלא נבדקה על ידי Flow</td>
+<td>המדיניות החדשה (תיקון ל-D-12) אוסרת זאת; ממתין להחלטה לפני בניית Run History</td>
 </tr>
 <tr>
 <td>4</td>
-<td>Model Evaluation לא מזהיר על ריצה שנכשלה בתיקוף (Forecast כן)</td>
-<td>להדגים רק עם הריצה התקינה</td>
-</tr>
-<tr>
-<td>5</td>
 <td>ממוצעי המוצרים בטבלת T-03 (למשל 9.29) שונים מעט מה-EDA (9.32)</td>
 <td>כנראה כי ה-EDA מחריג ימי סגירה (הנחה)</td>
 </tr>
 <tr>
-<td>6</td>
-<td><code>docs/remaining-mvp-plan.md</code> נכתב לפני השלמת Forecast ועדכון Home</td>
-<td>חלקים ממנו כבר בוצעו</td>
-</tr>
-<tr>
-<td>7</td>
+<td>5</td>
 <td>דוח ה-EDA: בגרף מחירים אין מקרא</td>
 <td>להסביר בעל פה</td>
 </tr>
 <tr>
-<td>8</td>
+<td>6</td>
 <td>ה-Evaluation Report וה-Model Card לא מזכירים את מגבלת ה-look-ahead בחלונות 1–2</td>
-<td>מתועד ב-<code>data-and-ml.md</code>; להזכיר אם נשאל</td>
+<td>מתועד ב-<code>data-and-ml.md</code> וב-README; להזכיר אם נשאל</td>
 </tr>
 <tr>
-<td>9</td>
+<td>7</td>
 <td>מזהים בלי שם עדיין מופיעים בטקסט הדוחות, בגרפים שבתוך דוח ה-EDA, בקבצי ההורדה וברשימת הערכים של החוזה</td>
 <td>מכוון: קבצי הריצה לא משתנים</td>
 </tr>
 <tr>
-<td>10</td>
-<td>בזמן כתיבת המדריך, שמות התצוגה עדיין לא מוזגו ל-<code>dev</code></td>
+<td>8</td>
+<td><code>README.md</code>, הכיתוב ב-Home והאזהרה ב-Model Evaluation תוקנו בענף <code>feature/docs-and-fixes</code></td>
 <td>לוודא מיזוג, ולהפעיל מחדש את השרת, לפני ההדגמה</td>
 </tr>
 </tbody>
@@ -2111,7 +2143,7 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-al
 <li>הטקסט שהכיל את &quot;25th&quot; בניסיון שנדחה (טיוטות שנדחו לא נשמרות).</li>
 </ul>
 <h3 id="h89">11.3‏ מתוכנן, לא קיים</h3>
-<p>Agent 7, RAG, Supabase, Run History, כפתור הרצה, CI, שיפורי ניסוח בדוחות (P-20), שיפור סוכן התובנות (P-19), ובדיקת אבטחה חוזרת ל-ChromaDB לפני RAG.</p>
+<p>Agent 7, RAG, Supabase, Run History, הפעלה מהאפליקציה, CI, שיפורי ניסוח בדוחות (P-20), שיפור סוכן התובנות (P-19), ובדיקת אבטחה חוזרת ל-ChromaDB לפני RAG.</p>
 <hr />
 <p><a id="s12"></a></p>
 <h2 id="h90">12.‏ נספח</h2>
