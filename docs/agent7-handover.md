@@ -1,6 +1,6 @@
 # Handover: Agent 7 and RAG (to Lilach), 2026-12-04
 
-Decision: D-16 in [decisions.md](decisions.md). Plan: [agent7-rag-implementation-plan.md](agent7-rag-implementation-plan.md) (design draft; read section 12 for what changed since). Design: [rag-and-recommendations.md](rag-and-recommendations.md). Requirements: section 10 of [project-specification.md](project-specification.md). Everything else that is still open: [roadmap](remaining-mvp-plan.md).
+Decision: D-16 in [decisions.md](decisions.md). Plan: [agent7-rag-implementation-plan.md](agent7-rag-implementation-plan.md) (design draft; read section 12 for what changed since). Design: [rag-and-recommendations.md](rag-and-recommendations.md). Requirements: section 10 of [project-specification.md](project-specification.md). Everything else that is still open: [backlog](deferred-tasks.md) (read its flagged `BLK-*` items before starting); order: [roadmap](remaining-mvp-plan.md).
 
 ## Message for the Claude Code session (copy and paste)
 
