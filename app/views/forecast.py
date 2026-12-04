@@ -19,7 +19,7 @@ from src.repositories import run_artifacts as ra
 from src.repositories import run_series
 
 HISTORY_DAYS = 84  # twelve weeks before the forecast
-VIEWS = ["Daily forecast", "28-day total"]
+LEVELS = ["Per day", "Per week", "28-day total"]  # redesign E-6
 
 
 def _theme() -> str | None:
@@ -56,8 +56,7 @@ def _load(run: ra.RunArtifacts) -> tuple[dict, pd.DataFrame] | None:
         return None
     if state == ra.UNCHECKED:
         st.warning(f"**Not validated by the Flow.** {why}")
-    else:
-        st.success(why)
+    # A validated run needs no banner of its own: the header's badge says so (redesign E-6).
     return metrics, forecast
 
 
@@ -127,35 +126,65 @@ def _history(
     )
 
 
-def _forecast_views(forecast, daily, chosen: list[str], catalog: list[dict], theme: str | None):
+def _forecast_views(forecast, chosen: list[str], catalog: list[dict], theme: str | None):
+    """One configurable forecast chart (redesign E-6): per day, per week or the 28-day total,
+    summed or one line per product; the same numbers as a table below it."""
     st.subheader("Forecast")
-    view = st.radio("View", VIEWS, horizontal=True)
-    selected = [row for row in catalog if row["item"] in chosen]
-    totals = tables.total_rows(forecast, selected)
-    if view == VIEWS[0]:
-        st.altair_chart(charts.daily_forecast_line(daily, theme), width="stretch")
-        st.caption("Predicted units per day, summed over the chosen products.")
-    else:
+    left, right = st.columns([2, 1], vertical_alignment="bottom")
+    level = left.segmented_control("Show", LEVELS, default=LEVELS[0], key="forecast_level")
+    level = level or LEVELS[0]  # clicking the active option clears it: keep a view
+    too_many = len(chosen) > charts.MAX_SERIES
+    per_product = right.toggle(
+        "One line per product",
+        key="forecast_per_product",
+        disabled=too_many or level == LEVELS[2],
+        help=f"Up to {charts.MAX_SERIES} products; choose fewer in the filters to compare them."
+        if too_many
+        else None,
+    )
+    if level == LEVELS[2]:
+        selected = [row for row in catalog if row["item"] in chosen]
+        totals = tables.total_rows(forecast, selected)
         st.altair_chart(charts.total_bars(totals, theme), width="stretch")
-        st.dataframe(
+        st.caption("Predicted units over the 28 days, one bar per product, largest first.")
+        rows, config = (
             pd.DataFrame(totals),
-            hide_index=True,
-            width="stretch",
-            column_config={
+            {
                 "28-day total": st.column_config.NumberColumn(format="%.1f"),
                 "Average per day": st.column_config.NumberColumn(format="%.2f"),
             },
         )
-    st.subheader("Detailed forecast")
-    st.dataframe(
-        tables.forecast_table(forecast, chosen),
-        hide_index=True,
-        width="stretch",
-        column_config={
-            "Date": st.column_config.DateColumn(format="YYYY-MM-DD"),
-            "Predicted units": st.column_config.NumberColumn(format="%.2f"),
-        },
-    )
+    else:
+        key = "day" if level == LEVELS[0] else "week"
+        series = tables.forecast_series(forecast, chosen, key, per_product and not too_many)
+        st.altair_chart(charts.forecast_chart(series, key, theme), width="stretch")
+        what = "per day" if key == "day" else "per week (weeks counted from the first forecast day)"
+        how = (
+            "one line per product"
+            if per_product and not too_many
+            else "summed over the chosen products"
+        )
+        st.caption(f"Predicted units {what}, {how}.")
+        rows = series.rename(
+            columns={
+                "period": "Day" if key == "day" else "Week",
+                "series": "Products",
+                "units": "Predicted units",
+            }
+        ).drop(columns="start")
+        config = {"Predicted units": st.column_config.NumberColumn(format="%.1f")}
+    with st.expander("Show as table"):
+        st.dataframe(rows, hide_index=True, width="stretch", column_config=config)
+    with st.expander("Detailed forecast (every product and day)"):
+        st.dataframe(
+            tables.forecast_table(forecast, chosen),
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "Date": st.column_config.DateColumn(format="YYYY-MM-DD"),
+                "Predicted units": st.column_config.NumberColumn(format="%.2f"),
+            },
+        )
 
 
 def _download(run: ra.RunArtifacts, metrics: dict) -> None:
@@ -185,9 +214,22 @@ if run is not None:
         else:
             daily = tables.daily_forecast(forecast, chosen)
             cols = st.columns(3)
-            cols[0].metric("Products shown", f"{len(chosen)} of {len(catalog)}")
-            cols[1].metric("Predicted units, 28 days", f"{daily['units'].sum():,.1f}")
-            cols[2].metric("Predicted units per day (average)", f"{daily['units'].mean():,.1f}")
+            with cols[0]:
+                ui.kpi_tile("Products shown", f"{len(chosen)} of {len(catalog)}", "computed")
+            with cols[1]:
+                ui.kpi_tile(
+                    "Predicted units, 28 days",
+                    f"{daily['units'].sum():,.1f}",
+                    "forecast",
+                    source="forecast.csv, summed over the chosen products",
+                )
+            with cols[2]:
+                ui.kpi_tile(
+                    "Predicted units per day (average)",
+                    f"{daily['units'].mean():,.1f}",
+                    "forecast",
+                    source="forecast.csv, summed over the chosen products",
+                )
             _history(run, daily, chosen, theme)
-            _forecast_views(forecast, daily, chosen, catalog, theme)
+            _forecast_views(forecast, chosen, catalog, theme)
         _download(run, metrics)

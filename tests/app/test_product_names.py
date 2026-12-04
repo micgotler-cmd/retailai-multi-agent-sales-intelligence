@@ -188,7 +188,7 @@ def test_forecast_shows_names_and_still_filters_by_id(crew2_run, names):
     assert f"{names[ITEMS[0]]} ({ITEMS[0]})" in products.options
     products.set_value([ITEMS[0]]).run()  # the value behind a label is the id
     assert not at.exception
-    detail = frame(at, "Predicted units")
+    detail = frame(at, "Product ID")  # the detailed table, not the chart's table view (E-6)
     assert set(detail["Product ID"]) == {ITEMS[0]} and set(detail["Product"]) == {names[ITEMS[0]]}
     forecast = pd.read_csv(crew2_run / "forecast.csv")
     expected = forecast.loc[forecast["item_id"] == ITEMS[0], "predicted_units"].sum()
