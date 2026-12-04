@@ -68,6 +68,18 @@ def history_and_future() -> tuple[pd.DataFrame, pd.DataFrame]:
     return past, future
 
 
+def as_series(daily: pd.DataFrame) -> pd.DataFrame:
+    """A summed daily forecast in the shape of tables.forecast_series (redesign E-6)."""
+    return pd.DataFrame(
+        {
+            "start": daily["date"],
+            "period": daily["date"].dt.strftime("%d %b %Y"),
+            "series": "All chosen products",
+            "units": daily["units"],
+        }
+    )
+
+
 def test_history_and_forecast_is_a_picture_with_the_two_periods_apart():
     past, future = history_and_future()
     figure = charts.history_and_forecast(past, future)
@@ -96,7 +108,7 @@ def test_history_and_forecast_leaves_no_global_figure(theme):
 
 def test_the_forecast_charts_are_interactive_and_carry_predictions_only():
     _, future = history_and_future()
-    line = charts.daily_forecast_line(future).to_dict()
+    line = charts.forecast_chart(as_series(future), "day").to_dict()
     assert "units" in str(line["encoding"]) and "Actual" not in str(line)
     bars = charts.total_bars(
         [
@@ -125,7 +137,7 @@ def test_every_product_name_is_kept_on_the_total_bars_and_points_match_the_line(
     ]
     axis = charts.total_bars(rows).to_dict()["encoding"]["y"]["axis"]
     assert axis["labelOverlap"] is False and axis["labelLimit"] >= 150
-    mark = charts.daily_forecast_line(history_and_future()[1]).to_dict()["mark"]
+    mark = charts.forecast_chart(as_series(history_and_future()[1]), "day").to_dict()["mark"]
     assert mark["point"]["color"] == mark["color"]
 
 

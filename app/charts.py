@@ -346,22 +346,75 @@ def history_and_forecast(history: pd.DataFrame, forecast: pd.DataFrame, theme: s
     return fig
 
 
-def daily_forecast_line(df: pd.DataFrame, theme: str | None = None) -> alt.Chart:
-    """Predicted units per day (columns `date`, `units`): predictions only, so interactive."""
-    color = _colors(theme)["second"]
-    return (
-        alt.Chart(df)
-        .mark_line(point=alt.OverlayMarkDef(size=36, color=color), strokeWidth=2, color=color)
-        .encode(
-            x=alt.X("date:T", axis=alt.Axis(title=None, format="%d %b", grid=False)),
-            y=alt.Y("units:Q", axis=_axis("Predicted units per day")),
-            tooltip=[
-                alt.Tooltip("date:T", title="Day"),
-                alt.Tooltip("units:Q", title="Predicted units", format=".1f"),
-            ],
-        )
-        .properties(height=280)
+# Categorical hues in fixed order (dataviz reference palette, light and dark variants); never
+# cycled: more series than hues are not drawn as separate lines (MAX_SERIES).
+CATEGORICAL = {
+    "light": [
+        "#2a78d6",
+        "#eb6834",
+        "#1baf7a",
+        "#eda100",
+        "#e87ba4",
+        "#008300",
+        "#6250d6",
+        "#e34948",
+    ],
+    "dark": [
+        "#3987e5",
+        "#d95926",
+        "#199e70",
+        "#c98500",
+        "#d55181",
+        "#0ca30c",
+        "#9085e9",
+        "#e66767",
+    ],
+}
+MAX_SERIES = len(CATEGORICAL["light"])
+
+
+def forecast_chart(df: pd.DataFrame, level: str, theme: str | None = None) -> alt.Chart:
+    """One configurable forecast chart (redesign E-6) over `tables.forecast_series` output.
+
+    One series (the chosen products summed): a line per day, bars per week. Several series (one
+    per product, at most MAX_SERIES): lines with points, a legend and a tooltip naming the
+    product. Predictions only, so the chart is interactive.
+    """
+    several = df["series"].nunique() > 1
+    if several and df["series"].nunique() > MAX_SERIES:
+        raise ValueError(f"At most {MAX_SERIES} products can be drawn as separate lines")
+    order = list(dict.fromkeys(df.sort_values("start")["period"]))
+    x = (
+        alt.X("start:T", axis=alt.Axis(title=None, format="%d %b", grid=False))
+        if level == "day"
+        else alt.X("period:N", sort=order, axis=alt.Axis(title=None, labelAngle=0, labelLimit=200))
     )
+    y = alt.Y(
+        "units:Q",
+        axis=_axis("Predicted units per day" if level == "day" else "Predicted units per week"),
+    )
+    tooltip = [
+        alt.Tooltip("period:N", title="Day" if level == "day" else "Week"),
+        alt.Tooltip("series:N", title="Products"),
+        alt.Tooltip("units:Q", title="Predicted units", format=".1f"),
+    ]
+    base = alt.Chart(df).encode(x=x, y=y, tooltip=tooltip)
+    if several:
+        palette = CATEGORICAL["dark" if theme == "dark" else "light"]
+        color = alt.Color(
+            "series:N",
+            scale=alt.Scale(range=palette),
+            legend=alt.Legend(title=None, orient="top", labelLimit=260, columns=2),
+        )
+        chart = base.mark_line(point=alt.OverlayMarkDef(size=36), strokeWidth=2).encode(color=color)
+    elif level == "day":
+        tone = _colors(theme)["second"]
+        chart = base.mark_line(
+            point=alt.OverlayMarkDef(size=36, color=tone), strokeWidth=2, color=tone
+        )
+    else:
+        chart = base.mark_bar(size=40, color=_colors(theme)["second"], **BAR)
+    return chart.properties(height=300)
 
 
 def total_bars(rows: list[dict], theme: str | None = None) -> alt.Chart:

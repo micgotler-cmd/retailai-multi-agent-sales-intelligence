@@ -15,7 +15,16 @@ from src.repositories import run_artifacts as ra
 from tests.app.test_model_evaluation_page import chart_frames, edit_metrics, metrics_of, shown
 from tests.app.test_streamlit_app import start
 
-PIPELINE = "views/pipeline.py"  # the run record moved here from Home (redesign E-1)
+PIPELINE = "views/pipeline.py"
+SERIES_COLUMNS = {"start", "period", "series", "units"}  # tables.forecast_series, predictions only
+
+
+def detail(at) -> pd.DataFrame:
+    """The detailed forecast table (every product and day), not the chart's own table view."""
+    return next(d.value for d in at.dataframe if {"Product ID", "Date"} <= set(d.value.columns))
+
+
+# the run record moved here from Home (redesign E-1)
 
 PAGE = "views/forecast.py"
 
@@ -126,19 +135,25 @@ def test_actual_sales_never_reach_an_interactive_chart_a_table_or_the_download(c
     at = start(PAGE)
     assert len(at.get("image")) == 1
     for frame in chart_frames(at):
-        assert set(frame.columns) <= {"date", "units"} and len(frame) == 28  # the forecast only
+        assert set(frame.columns) <= SERIES_COLUMNS and len(frame) == 28  # the forecast only
     first = forecast_of(crew2_run)["forecast_date"].min()
     for frame in chart_frames(at):
-        assert pd.to_datetime(frame["date"]).min() >= first
+        assert pd.to_datetime(frame["start"]).min() >= first
     for table in (d.value for d in at.dataframe):
         columns = " ".join(map(str, table.columns)).lower()
         assert "actual" not in columns and "units_sold" not in columns and "history" not in columns
         if "Date" in table.columns:
             assert pd.to_datetime(table["Date"]).min() >= first
     assert len(offered) == 1 and b"units_sold" not in offered[0]["data"]
-    at.radio[0].set_value("28-day total").run()
+    for level in ("Per week", "28-day total"):
+        at.button_group[0].set_value(level).run()
+        for frame in chart_frames(at):
+            assert not {"units_sold", "Actual", "actual", "history"} & set(frame.columns)
+    at.button_group[0].set_value("Per day").run()
+    at.toggle[0].set_value(True).run()  # one line per product: still predictions only
     for frame in chart_frames(at):
-        assert not {"units_sold", "Actual", "Series"} & set(frame.columns)
+        assert set(frame.columns) <= SERIES_COLUMNS
+        assert pd.to_datetime(frame["start"]).min() >= first
 
 
 def test_the_page_states_local_use_and_no_data_protection_guarantee(crew2_run):
@@ -162,14 +177,15 @@ def test_without_clean_data_the_history_says_so_and_the_forecast_remains(crew2_r
 
 def test_the_daily_view_charts_the_summed_predictions(crew2_run):
     at = start(PAGE)
-    frame = chart_frames(at)[0].sort_values("date")
+    frame = chart_frames(at)[0].sort_values("start")
+    assert set(frame["series"]) == {"All chosen products"}
     expected = forecast_of(crew2_run).groupby("forecast_date")["predicted_units"].sum()
     assert frame["units"].tolist() == pytest.approx(expected.tolist())
 
 
 def test_the_total_view_shows_a_total_per_product(crew2_run):
     at = start(PAGE)
-    at.radio[0].set_value("28-day total").run()
+    at.button_group[0].set_value("28-day total").run()
     assert not at.exception
     forecast = forecast_of(crew2_run)
     totals = forecast.groupby("item_id")["predicted_units"].sum()
@@ -181,17 +197,13 @@ def test_the_total_view_shows_a_total_per_product(crew2_run):
 
 def test_the_detailed_table_lists_every_chosen_product_and_day(crew2_run):
     at = start(PAGE)
-    table = next(d.value for d in at.dataframe if "Predicted units" in d.value.columns)
+    table = detail(at)
     forecast = forecast_of(crew2_run)
     assert len(table) == len(forecast)
     assert table["Predicted units"].sum() == pytest.approx(forecast["predicted_units"].sum())
 
 
 # -------------------------------------------------------------------------------- filters
-
-
-def detail(at) -> pd.DataFrame:
-    return next(d.value for d in at.dataframe if "Predicted units" in d.value.columns)
 
 
 def test_the_filters_offer_what_the_products_support(crew2_run):
@@ -262,7 +274,9 @@ def test_the_download_is_the_whole_file_whatever_the_filters(crew2_run, offered)
 def test_a_validated_flow_run_says_so(crew2_run):
     flow_report(crew2_run, "COMPLETED_WITH_WARNINGS")
     at = start(PAGE)
-    assert any("Gate 2 passed" in s.value for s in at.success) and at.get("download_button")
+    badge = next(m for m in at.markdown if "-badge[" in m.value)  # the header says it (E-6)
+    assert "Validated" in badge.value and "Gate 2 passed" in badge.proto.help
+    assert not at.success and at.get("download_button")  # no second, duplicate banner
 
 
 def test_a_run_without_a_flow_is_labeled_not_validated(crew2_run):
@@ -393,3 +407,50 @@ def test_pipeline_page_without_crew2_outputs_says_so(crew2_run):
         (crew2_run / name).unlink(missing_ok=True)
     at = start(PIPELINE)
     assert not at.exception and "no Data Scientist Crew outputs" in shown(at)
+
+
+# ------------------------------------------------------------ one configurable chart (E-6)
+
+
+def test_the_view_control_offers_day_week_and_28_days(crew2_run):
+    at = start(PAGE)
+    control = at.button_group[0]
+    assert control.value == "Per day"
+    assert [o.content for o in control.proto.options] == ["Per day", "Per week", "28-day total"]
+
+
+def test_the_weekly_view_sums_the_predictions_per_week(crew2_run):
+    at = start(PAGE)
+    at.button_group[0].set_value("Per week").run()
+    frame = chart_frames(at)[0]
+    forecast = forecast_of(crew2_run)
+    assert len(frame) == 4 and frame["units"].sum() == pytest.approx(
+        forecast["predicted_units"].sum()
+    )
+    assert frame["period"].iloc[0].startswith("Week 1 (")
+
+
+def test_one_line_per_product_names_every_chosen_product(crew2_run):
+    at = start(PAGE)
+    at.toggle[0].set_value(True).run()
+    frame = chart_frames(at)[0]
+    items = sorted(set(forecast_of(crew2_run)["item_id"]))
+    assert frame["series"].nunique() == len(items) and len(frame) == 28 * len(items)
+
+
+def test_the_per_product_switch_is_off_for_the_28_day_view(crew2_run):
+    at = start(PAGE)
+    at.button_group[0].set_value("28-day total").run()
+    assert at.toggle[0].proto.disabled
+
+
+def test_the_chart_table_matches_the_chart_and_the_detail_is_collapsed(crew2_run):
+    at = start(PAGE)
+    labels = [e.label for e in at.expander]
+    assert "Show as table" in labels and "Detailed forecast (every product and day)" in labels
+    chart_table = next(d.value for d in at.dataframe if "Products" in d.value.columns)
+    assert chart_table["Predicted units"].tolist() == pytest.approx(
+        chart_frames(at)[0].sort_values("start")["units"].tolist()
+    )
+    detail_box = next(e for e in at.expander if e.label.startswith("Detailed forecast"))
+    assert not detail_box.proto.expanded

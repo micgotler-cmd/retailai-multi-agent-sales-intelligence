@@ -8,6 +8,8 @@ fields, so an older or broken report shows what it has instead of failing.
 
 from __future__ import annotations
 
+import pandas as pd
+
 from app import product_names
 
 STATUS_ICON = {"pass": "✅ pass", "warn": "⚠️ warn", "fail": "❌ fail", "skipped": "⏭️ skipped"}
@@ -336,6 +338,47 @@ def daily_forecast(forecast, items: list[str]):
     chosen = forecast[forecast["item_id"].isin(items)]
     daily = chosen.groupby("forecast_date", as_index=False)["predicted_units"].sum()
     return daily.rename(columns={"forecast_date": "date", "predicted_units": "units"})
+
+
+FORECAST_LEVELS = ("day", "week")
+ALL_CHOSEN = "All chosen products"
+
+
+def forecast_series(forecast, items: list[str], level: str, per_product: bool):
+    """Predicted units of the chosen products per day or per week (redesign E-6).
+
+    Columns: `start` (first day of the period), `period` (its label), `series` (the product's
+    display label, or "All chosen products" when summed) and `units`. Weeks are counted from
+    the first forecast day, so a 28-day horizon gives exactly weeks 1 to 4. Predictions only:
+    the forecast holds no actual sales (`RunArtifacts.predictions()` refuses such a file).
+    """
+    if level not in FORECAST_LEVELS:
+        raise ValueError(f"Unknown level {level!r}; use one of {FORECAST_LEVELS}")
+    chosen = forecast[forecast["item_id"].isin(items)].copy()
+    if level == "day":
+        chosen["start"] = chosen["forecast_date"]
+    else:
+        first = chosen["forecast_date"].min()
+        week = (chosen["forecast_date"] - first).dt.days // 7
+        chosen["start"] = first + pd.to_timedelta(week * 7, unit="D")
+    keys = ["start", "item_id"] if per_product else ["start"]
+    series = chosen.groupby(keys, as_index=False)["predicted_units"].sum()
+    series = series.rename(columns={"predicted_units": "units"})
+    series["series"] = series["item_id"].map(product_names.label) if per_product else ALL_CHOSEN
+    if level == "day":
+        series["period"] = series["start"].dt.strftime("%d %b %Y")
+    else:
+        number = (series["start"] - series["start"].min()).dt.days // 7 + 1
+        end = series["start"] + pd.Timedelta(days=6)
+        series["period"] = [
+            f"Week {n} ({s:%d %b}–{e:%d %b})"
+            for n, s, e in zip(number, series["start"], end, strict=True)
+        ]
+    return (
+        series[["start", "period", "series", "units"]]
+        .sort_values(["start", "series"])
+        .reset_index(drop=True)
+    )
 
 
 def total_rows(forecast, catalog: list[dict]) -> list[dict]:

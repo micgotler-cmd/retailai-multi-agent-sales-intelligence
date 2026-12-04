@@ -176,7 +176,7 @@ Rules: components receive prepared values (no file access, no computation of sta
 | E-3 | Validation badge and run header on every page (also fixes DT-012). **In review (`feature/ui-header-badge`)** | S | E-2 |
 | E-4 | Dashboard: KPIs, outlook, needs-attention and opportunity lists, advisor summary, links | L | E-2; forecast summary from Agent 7 work; D-27b for the actual-total tile |
 | E-5 | Product Explorer: cards/list, filters, drill-down tabs, deep links | L | E-2, E-6 |
-| E-6 | Consolidated Forecast chart (aggregation control) used by Forecast and Product Explorer | M | — |
+| E-6 | Consolidated Forecast chart (aggregation control) used by Forecast and Product Explorer. **In review (`feature/ui-forecast-chart`):** one chart with a Per day / Per week / 28-day total control and a "one line per product" switch (up to 8 products, fixed palette, never cycled); a table view under it; the detailed table collapsed; KPIs as shared tiles with their source; the duplicate green banner removed (the header badge says it) | M | — |
 | E-7 | Demand Insights: one configurable patterns chart replacing six; text sectioned; facts list kept | M | — |
 | E-8 | AI Advisor page and Dashboard card, all recommendation states | M | Agent 7 output (replaces DT-039) |
 | E-9 | Model Evaluation verdict line and configurable error chart; tabs kept | M | — |
