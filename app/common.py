@@ -130,6 +130,25 @@ def markdown_section(text: str, title: str) -> str | None:
     return "\n".join(body).strip() or None
 
 
+def split_sections(text: str) -> tuple[str, list[tuple[str, str]]]:
+    """A Markdown text cut at its `## ` headings: the part before the first one, then each
+    (heading, body) in order. Nothing is dropped: the intro, the headings and the bodies
+    together hold every line of the text. Headings inside code fences are ignored. The parts
+    are still agent-influenced text: show them only through `plain_markdown`."""
+    intro: list[str] = []
+    sections: list[tuple[str, list[str]]] = []
+    in_fence = False
+    for line in text.split("\n"):
+        is_fence = line.lstrip().startswith("```")
+        if not in_fence and not is_fence and line.startswith("## "):
+            sections.append((line[3:].strip(), []))
+            continue
+        if is_fence:
+            in_fence = not in_fence
+        (sections[-1][1] if sections else intro).append(line)
+    return "\n".join(intro).strip(), [(t, "\n".join(b).strip()) for t, b in sections]
+
+
 # --- synthetic names (D-28) ---------------------------------------------------------------------
 
 

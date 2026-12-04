@@ -171,3 +171,24 @@ def test_run_ids_with_a_newline_or_path_parts_are_invalid_everywhere(bad, tmp_pa
     with pytest.raises(ra.RunNotFound):
         ra.load_run(bad, tmp_path)
     assert ra.check_run_id("20261201-100000-abc123") == "20261201-100000-abc123"
+
+
+# ------------------------------------------------- sections of a saved text (redesign E-7)
+
+
+def test_split_sections_keeps_every_line_and_ignores_headings_in_code():
+    from app import common
+
+    text = "# Title\nintro line\n\n## One\na\nb\n## Two\n```\n## not a heading\n```\nc\n## Empty\n"
+    intro, sections = common.split_sections(text)
+    assert intro == "# Title\nintro line"
+    assert [t for t, _ in sections] == ["One", "Two", "Empty"]
+    assert sections[1][1] == "```\n## not a heading\n```\nc" and sections[2][1] == ""
+    rebuilt = [intro] + [line for t, b in sections for line in (f"## {t}", b)]
+    assert all(part in text for part in rebuilt if part)
+
+
+def test_split_sections_without_headings_returns_the_whole_text():
+    from app import common
+
+    assert common.split_sections("just text\nmore") == ("just text\nmore", [])

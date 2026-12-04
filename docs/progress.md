@@ -144,6 +144,7 @@ Add one row per feature branch and its PR (target `dev`) as work starts.
 | 2026-12-04 | UI/UX redesign part 1, PR A (E-2, E-3): shared components in `app/ui.py`, the theme color, and on every page a header with the store, the run and a validation badge from `RunArtifacts.review()` (icon and word, reason on hover through the text filter); fixes DT-012 | `feature/ui-header-badge` |
 | 2026-12-04 | UI/UX redesign part 1, PR B (E-1): sidebar in three sections (Business: Overview, Business Insights, Forecast; Analysis & trust: Model Evaluation, Data Quality, EDA report; Operations: Pipeline & architecture). Home becomes a short Overview; its run record (Flow, gates, crews, LLM usage, files, commands) moves unchanged to the new Pipeline & architecture page; page addresses unchanged | `feature/ui-navigation` |
 | 2026-12-04 | UI/UX redesign part 1 (E-6): the Forecast page has one configurable chart (per day, per week or 28-day total; summed or one line per product, up to 8) with a table view, the detailed table collapsed, KPI tiles with their source, and no duplicate validation banner; actual sales stay a static picture (D-27) | `feature/ui-forecast-chart` |
+| 2026-12-04 | UI/UX redesign part 1 (E-7): Business Insights has one demand-patterns chart with a "Compare by" control instead of six charts, one table view, and the written insights in one tab per section; the facts list and the source banner stay | `feature/ui-demand-patterns` |
 
 ## Handover to Dev B: Crew 2 (2026-11-26)
 

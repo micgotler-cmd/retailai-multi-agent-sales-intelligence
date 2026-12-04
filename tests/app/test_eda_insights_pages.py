@@ -100,27 +100,60 @@ def test_insights_cannot_inject_html(tool_run):
     assert md and all(not m.proto.allow_html for m in md)
 
 
-def test_six_charts_with_tables_and_the_fact_list(tool_run):
+PATTERN_VIEWS = ["Category", "Demand group", "Weekday", "Month", "SNAP days", "Events"]
+NOT_CAUSAL = "Descriptive association only, not a causal effect."
+
+
+def test_one_patterns_chart_with_a_compare_control_and_the_fact_list(tool_run):
+    """Redesign E-7: one configurable chart instead of six, one table view, the facts kept."""
     facts = summary(tool_run)["facts"]
     at = start(INSIGHTS)
-    assert len(at.get("vega_lite_chart")) == 6
-    assert [s.value for s in at.subheader] == [
-        "By category",
-        "By demand group",
-        "By weekday",
-        "By month",
-        "SNAP days vs other days",
-        "Event days vs days without an event",
-    ]
+    control = at.button_group[0]
+    assert [o.content for o in control.proto.options] == PATTERN_VIEWS
+    assert control.value == "Category"
+    assert len(at.get("vega_lite_chart")) == 1
     labels = [e.label for e in at.expander]
-    assert labels.count("Show as table") == 6
+    assert labels.count("Show as table") == 1
     assert f"All {len(facts)} facts cited as [Fnn]" in labels
     fact_table = at.dataframe[-1].value
     assert list(fact_table["Id"]) == [f["id"] for f in facts]
-    assert (
-        sum(c.value == "Descriptive association only, not a causal effect." for c in at.caption)
-        == 2
+
+
+@pytest.mark.parametrize("view", PATTERN_VIEWS)
+def test_every_compare_choice_draws_one_chart_and_its_table(tool_run, view):
+    at = start(INSIGHTS)
+    at.button_group[0].set_value(view).run()
+    assert not at.exception and len(at.get("vega_lite_chart")) == 1
+    table = next(d.value for d in at.dataframe if "Id" not in d.value.columns)
+    assert len(table) > 0
+    causal_note = any(c.value == NOT_CAUSAL for c in at.caption)
+    assert causal_note == (view in ("SNAP days", "Events"))  # association, never a cause
+
+
+def test_the_chart_draws_the_summary_values_unchanged(tool_run):
+    tables = summary(tool_run)["tables"]
+    at = start(INSIGHTS)
+    at.button_group[0].set_value("Weekday").run()
+    table = next(d.value for d in at.dataframe if "Weekday" in d.value.columns)
+    assert dict(zip(table["Weekday"], table["Average daily units per item"], strict=True)) == (
+        pytest.approx(tables["weekday"])
     )
+
+
+def test_the_written_insights_are_tabs_by_section_and_nothing_is_lost(tool_run):
+    from app import common
+
+    text = (tool_run / "insights.md").read_text(encoding="utf-8")
+    _intro, sections = common.split_sections(text)
+    assert sections, "the template insights have ## sections"
+    at = start(INSIGHTS)
+    assert [t.label for t in at.tabs] == [
+        common.plain_markdown(title)[:40] for title, _ in sections
+    ]
+    shown = "\n".join(m.value for m in at.markdown)
+    for _, body in sections:  # every section body is on the page (names may be added)
+        first = body.splitlines()[0]
+        assert common.plain_markdown(first).split("[")[0][:20] in shown
 
 
 def test_insights_page_with_missing_files(tool_run):

@@ -177,7 +177,7 @@ Rules: components receive prepared values (no file access, no computation of sta
 | E-4 | Dashboard: KPIs, outlook, needs-attention and opportunity lists, advisor summary, links | L | E-2; forecast summary from Agent 7 work; D-27b for the actual-total tile |
 | E-5 | Product Explorer: cards/list, filters, drill-down tabs, deep links | L | E-2, E-6 |
 | E-6 | Consolidated Forecast chart (aggregation control) used by Forecast and Product Explorer. **In review (`feature/ui-forecast-chart`):** one chart with a Per day / Per week / 28-day total control and a "one line per product" switch (up to 8 products, fixed palette, never cycled); a table view under it; the detailed table collapsed; KPIs as shared tiles with their source; the duplicate green banner removed (the header badge says it) | M | — |
-| E-7 | Demand Insights: one configurable patterns chart replacing six; text sectioned; facts list kept | M | — |
+| E-7 | Demand Insights: one configurable patterns chart replacing six; text sectioned; facts list kept. **In review (`feature/ui-demand-patterns`):** the page keeps the name Business Insights; one chart with a "Compare by" control (Category, Demand group, Weekday, Month, SNAP days, Events), one table view, the association note on SNAP and events; the written insights in one tab per `##` section (nothing dropped, tested); facts list unchanged | M | — |
 | E-8 | AI Advisor page and Dashboard card, all recommendation states | M | Agent 7 output (replaces DT-039) |
 | E-9 | Model Evaluation verdict line and configurable error chart; tabs kept | M | — |
 | E-10 | Data Quality summary row, sections collapsed | S | E-2 |
