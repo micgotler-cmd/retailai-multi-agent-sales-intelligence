@@ -162,7 +162,8 @@ Local-only, git-ignored: `.env`, `.venv/`, a root `data/` folder for downloaded 
 
 | Screen | Purpose | Reads from |
 |---|---|---|
-| Home / Pipeline Execution | Choose dataset/config, start a run, show status | Flow state |
+| Overview (was Home) | What the system does, the run at a glance, links, data scope (redesign E-1) | Crew and Flow reports |
+| Pipeline & architecture | Pipeline diagram, Flow result and gates, crews and LLM usage, files, run commands (redesign E-1; D-29: no run button) | Flow state, crew reports |
 | Data Quality | Quality report, cleaning log, contract | Crew 1 artifacts |
 | Exploratory Data Analysis | Show `eda_report.html` | Crew 1 artifacts |
 | Business Insights | `insights.md`, trends by department/category | Crew 1 artifacts |
@@ -171,7 +172,7 @@ Local-only, git-ignored: `.env`, `.venv/`, a root `data/` folder for downloaded 
 | Business Recommendations (optional) | Recommendation, evidence, limits, abstention status | `recommendation.json` |
 | Run History and Logs | Run status, errors, artifact links | Repository, logs |
 
-The spec lists five core screens; EDA, Model Evaluation and Recommendations are split out here for clarity (Proposed). Pages only read results; only Home starts a run. Streamlit is approved (D-12); until the Flow exists, Home shows the run command instead of a run button.
+The spec lists five core screens; EDA, Model Evaluation and Recommendations are split out here for clarity (Proposed). Pages only read results; no page starts a run (D-29). Navigation sections (redesign E-1): Business (Overview, Business Insights, Forecast), Analysis & trust (Model Evaluation, Data Quality, EDA report), Operations (Pipeline & architecture; Run History later). Streamlit is approved (D-12); until the Flow exists, Home shows the run command instead of a run button.
 
 ## LLM provider and cost controls (T-01)
 

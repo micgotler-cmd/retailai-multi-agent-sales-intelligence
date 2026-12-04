@@ -5,7 +5,7 @@ Start it from the repository root:
 
 The pages only read the outputs of finished runs in artifacts/runs/; nothing
 here starts a run or calls an LLM (a run button comes with the Flow, P-10).
-The forecasting pages (Dev B) are in PAGES under "Forecasting".
+Pages are grouped in PAGES: Business, Analysis & trust, Operations (redesign E-1).
 
 The page files are in `app/views/`, deliberately not `app/pages/`: with a folder called `pages`
 next to this script, Streamlit runs a page file directly when its address is opened (a deep link
@@ -26,19 +26,26 @@ import streamlit as st
 from app import common, product_names
 from src.repositories import run_artifacts as ra
 
+# Navigation (UI/UX redesign E-1): business pages first, then the evidence behind them, then
+# operations. Page addresses are the file names and do not change when a page moves section.
 PAGES = {
-    "Overview": [
-        st.Page("views/home.py", title="Home", icon=":material/home:", default=True),
-    ],
-    "Data": [
-        st.Page("views/data_quality.py", title="Data Quality", icon=":material/fact_check:"),
-        st.Page("views/eda.py", title="Exploratory Data Analysis", icon=":material/bar_chart:"),
+    "Business": [
+        st.Page("views/home.py", title="Overview", icon=":material/home:", default=True),
         st.Page("views/insights.py", title="Business Insights", icon=":material/lightbulb:"),
-    ],
-    "Forecasting": [
         st.Page("views/forecast.py", title="Forecast", icon=":material/trending_up:"),
+    ],
+    "Analysis & trust": [
         st.Page(
             "views/model_evaluation.py", title="Model Evaluation", icon=":material/monitoring:"
+        ),
+        st.Page("views/data_quality.py", title="Data Quality", icon=":material/fact_check:"),
+        st.Page("views/eda.py", title="EDA report", icon=":material/bar_chart:"),
+    ],
+    "Operations": [
+        st.Page(
+            "views/pipeline.py",
+            title="Pipeline & architecture",
+            icon=":material/account_tree:",
         ),
     ],
 }

@@ -15,6 +15,8 @@ from tests.fake_llm import fake_llm
 from tests.integration.test_data_analyst_crew import happy_script as crew1_script
 from tests.integration.test_data_scientist_crew import happy_script as crew2_script
 
+PIPELINE = "views/pipeline.py"  # the run record moved here from Home (redesign E-1)
+
 RUN_ID = "20261201-130000-flow01"
 PAGES = [
     "views/home.py",
@@ -23,6 +25,7 @@ PAGES = [
     "views/insights.py",
     "views/forecast.py",
     "views/model_evaluation.py",
+    "views/pipeline.py",
 ]
 
 
@@ -72,8 +75,8 @@ def test_the_screens_never_open_the_crew2_data_files(flow_run):
             loaded.text(name)
 
 
-def test_home_shows_both_crews_and_the_total_of_a_real_flow_report(flow_run):
-    at = start()
+def test_pipeline_page_shows_both_crews_and_the_total_of_a_real_flow_report(flow_run):
+    at = start(PIPELINE)
     assert not at.exception
     banners = [s.value for s in at.success]
     assert "Crew 1 status: **completed**" in banners

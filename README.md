@@ -9,7 +9,7 @@ Final project for an AI Developers course (two developers, four weeks). RetailAI
 | Part | State |
 |---|---|
 | Data Analyst Crew, Data Scientist Crew, Flow with the ingestion gate and Gates 1 and 2 | Built |
-| Streamlit app: Home, Data Quality, Exploratory Data Analysis, Business Insights, Forecast, Model Evaluation | Built |
+| Streamlit app: Overview, Business Insights, Forecast (Business); Model Evaluation, Data Quality, EDA report (Analysis & trust); Pipeline & architecture (Operations) | Built |
 | Run History / Logs screen (M-23) | **Not built yet** |
 | Running the pipeline from the app | **Not built**: runs are started from the command line (see [decisions.md](docs/decisions.md)) |
 | Business Recommendation Agent (Agent 7), RAG, Supabase | Optional, **not built** |
@@ -90,11 +90,14 @@ uv run streamlit run app/streamlit_app.py      # then open http://localhost:8501
 
 The app only reads finished runs: it never trains, calls an LLM or loads `model.joblib`. It serves on this computer only, and Streamlit usage statistics are off (`.streamlit/config.toml`). Without a run folder it shows how to create one. Pick the run in the sidebar.
 
+The sidebar groups the screens in three sections: **Business**, **Analysis & trust** and **Operations**. Every page starts with the store, the run and a validation badge.
+
 | Screen | Shows |
 |---|---|
-| Home | Overview, data scope, the Flow result and gates, both crews and the total LLM usage |
+| Overview (Business) | What the system does, the selected run at a glance (one line per crew), links to the pages, the data scope |
+| Pipeline & architecture (Operations) | The pipeline diagram, the Flow result and gates, both crews and the total LLM usage, the run's files and the run commands |
 | Data Quality | Validation, cleaning, the dataset contract and its check |
-| Exploratory Data Analysis | The EDA report and charts by product |
+| EDA report | The EDA report and charts by product |
 | Business Insights | The insights text with fact citations, and demand-pattern charts |
 | Forecast | The next 28 days with filters, history against forecast, tables and the `forecast.csv` download |
 | Model Evaluation | Whether the run is validated, backtest, final test, results by group and product, report and model card |

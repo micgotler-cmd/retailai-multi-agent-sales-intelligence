@@ -15,6 +15,8 @@ from src.repositories import run_artifacts as ra
 from tests.app.test_model_evaluation_page import chart_frames, edit_metrics, metrics_of, shown
 from tests.app.test_streamlit_app import start
 
+PIPELINE = "views/pipeline.py"  # the run record moved here from Home (redesign E-1)
+
 PAGE = "views/forecast.py"
 
 
@@ -354,9 +356,9 @@ def test_the_model_file_is_never_loaded(crew2_run, monkeypatch):
 # ------------------------------------------------------------------------------- Home page
 
 
-def test_home_shows_crew2_in_the_pipeline_and_its_outputs(crew2_run):
-    at = start()
-    source = Path("app/views/home.py").read_text(encoding="utf-8")
+def test_pipeline_page_shows_crew2_in_the_pipeline_and_its_outputs(crew2_run):
+    at = start(PIPELINE)
+    source = Path("app/views/pipeline.py").read_text(encoding="utf-8")
     assert "(next)" not in source and "Feature Engineer" in source
     files = next(d.value for d in at.dataframe if "features.csv" in list(d.value.get("File", [])))
     assert list(files["File"]) == list(ra.CREW2_FILES) and files["Present"].all()
@@ -364,16 +366,16 @@ def test_home_shows_crew2_in_the_pipeline_and_its_outputs(crew2_run):
     assert "src.flows.retailai_flow" in " ".join(c.value for c in at.code)
 
 
-def test_home_shows_the_flow_result_gates_and_warnings(crew2_run):
+def test_pipeline_page_shows_the_flow_result_gates_and_warnings(crew2_run):
     flow_report(crew2_run, "COMPLETED_WITH_WARNINGS", warnings=["crew1: template insights"])
-    at = start()
+    at = start(PIPELINE)
     assert any("Gate 2 passed" in w.value for w in at.warning)
     gates = next(d.value for d in at.dataframe if "Gate" in d.value.columns)
     assert list(gates["Gate"]) == ["ingestion", "gate2"] and "pass" in gates["Result"].iloc[0]
     assert "crew1: template insights" in shown(at)
 
 
-def test_home_marks_a_failed_flow_and_cleans_its_messages(crew2_run):
+def test_pipeline_page_marks_a_failed_flow_and_cleans_its_messages(crew2_run):
     flow_report(
         crew2_run,
         "FAILED",
@@ -381,13 +383,13 @@ def test_home_marks_a_failed_flow_and_cleans_its_messages(crew2_run):
         failed_stage="gate2",
         errors=["gate2: see https://evil.example/x ![p](https://evil.example/p.png)"],
     )
-    at = start()
+    at = start(PIPELINE)
     assert any("Not validated" in e.value for e in at.error)
     assert "evil.example" not in shown(at)
 
 
-def test_home_without_crew2_outputs_says_so(crew2_run):
+def test_pipeline_page_without_crew2_outputs_says_so(crew2_run):
     for name in ra.CREW2_FILES:
         (crew2_run / name).unlink(missing_ok=True)
-    at = start()
+    at = start(PIPELINE)
     assert not at.exception and "no Data Scientist Crew outputs" in shown(at)
