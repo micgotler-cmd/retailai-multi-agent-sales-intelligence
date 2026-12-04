@@ -37,7 +37,11 @@ if run is not None:
         cols[1].metric("Passed", summary.get("passed", "?"))
         cols[2].metric("Warnings", summary.get("warnings", "?"))
         cols[3].metric("Failed", summary.get("failed", "?"))
-        st.dataframe(tables.check_rows(quality), hide_index=True, width="stretch")
+        st.dataframe(
+            common.named_rows(tables.check_rows(quality), "Result"),
+            hide_index=True,
+            width="stretch",
+        )
         if summary.get("blocking_failures"):
             st.error("Blocking failures: " + ", ".join(summary["blocking_failures"]))
 
@@ -49,7 +53,11 @@ if run is not None:
         cols[0].metric("Rows in", f"{rows_in:,}" if isinstance(rows_in, int) else "?")
         cols[1].metric("Rows out", f"{rows_out:,}" if isinstance(rows_out, int) else "?")
         cols[2].metric("Period", f"{log.get('first_date', '?')} to {log.get('last_date', '?')}")
-        st.dataframe(tables.action_rows(log), hide_index=True, width="stretch")
+        st.dataframe(
+            common.named_rows(tables.action_rows(log), "Result", "Rule"),
+            hide_index=True,
+            width="stretch",
+        )
         with st.expander("First sale and rows dropped per product"):
             st.dataframe(tables.first_sale_rows(log), hide_index=True, width="stretch")
 
@@ -61,18 +69,21 @@ if run is not None:
             st.write(
                 f"One row is **{granularity['row']}**, {granularity.get('per_item_range', '')}."
             )
-        st.dataframe(tables.field_rows(contract), hide_index=True, width="stretch")
+        columns = ("Description", "Allowed values / range", "Missing values")
+        st.dataframe(
+            common.named_rows(tables.field_rows(contract), *columns),
+            hide_index=True,
+            width="stretch",
+        )
         col1, col2 = st.columns(2)
         with col1:
             st.subheader("Assumptions")
             for item in contract.get("assumptions") or []:
-                st.write(f"- {item}")
+                st.write(f"- {product_names.annotate(str(item))}")
         with col2:
             st.subheader("Limitations")
             for item in contract.get("limitations") or []:
-                st.write(f"- {item}")
-        # the contract's own wording stays; a key names any store or product id in it
-        common.mentioned_names(" ".join(str(i) for i in contract.get("limitations") or []))
+                st.write(f"- {product_names.annotate(str(item))}")
 
     # ---------------------------------------------------------- Gate 1
     st.header("4. Gate 1: clean data against the contract")
@@ -82,6 +93,10 @@ if run is not None:
             f"Contract check: **{status}**. The Data Scientist Crew may use this data only if "
             "every rule passes."
         )
-        st.dataframe(tables.check_rows(check), hide_index=True, width="stretch")
+        st.dataframe(
+            common.named_rows(tables.check_rows(check), "Result"),
+            hide_index=True,
+            width="stretch",
+        )
         if check.get("failed_rules"):
             st.error("Failed rules: " + ", ".join(check["failed_rules"]))

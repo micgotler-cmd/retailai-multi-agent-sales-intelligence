@@ -58,7 +58,15 @@ PRODUCT_NAMES = {
 }
 
 ITEM_ID = re.compile(r"\b(?:FOODS|HOUSEHOLD|HOBBIES)_\d_\d{3}\b")
-STORE_ID = re.compile(r"\b(?:CA|TX|WI)_\d\b")
+# A product, department, category or store code, alone or as its own `code span`.
+_CODE = r"(?:(?:FOODS|HOUSEHOLD|HOBBIES)(?:_\d(?:_\d{3})?)?|(?:CA|TX|WI)_\d)"
+_CODES = re.compile(rf"`({_CODE})`|\b({_CODE})\b")
+_FENCE = re.compile(r"(^```.*?^```[ \t]*$)", re.DOTALL | re.MULTILINE)
+
+ADDED_ON_SCREEN = (
+    "Names are added on screen next to the codes (fictional labels for demonstration only). "
+    "The saved file and downloads hold the codes only."
+)
 
 
 def _label(names: dict[str, str], code: str) -> str:
@@ -88,14 +96,30 @@ def department_label(code: str) -> str:
     return _label(DEPARTMENT_NAMES, code)
 
 
-def mentioned(text: str) -> list[str]:
-    """The named products whose ids appear in a text, in order of first mention."""
-    return [i for i in dict.fromkeys(ITEM_ID.findall(text)) if i in PRODUCT_NAMES]
+def _any_label(code: str) -> str:
+    """The name of any kind of code, or None if it has none."""
+    for names in (PRODUCT_NAMES, DEPARTMENT_NAMES, CATEGORY_NAMES, STORE_NAMES):
+        if code in names:
+            return names[code]
+    return None
 
 
-def mentioned_stores(text: str) -> list[str]:
-    """The named stores whose ids appear in a text, in order of first mention."""
-    return [i for i in dict.fromkeys(STORE_ID.findall(text)) if i in STORE_NAMES]
+def annotate(text: str) -> str:
+    """A text for display with the name put before every known code: `FOODS_3_234` becomes
+    `Salted Crackers (FOODS_3_234)`. Nothing else changes, so numbers and `[Fnn]` citations
+    stay; unknown codes and code fences are left as they are. Never write the result back."""
+
+    def named(match: re.Match) -> str:
+        code = match.group(1) or match.group(2)
+        found = _any_label(code)
+        if found is None:
+            return match.group(0)
+        return f"{found} ({match.group(0)})"
+
+    parts = _FENCE.split(text)
+    for i in range(0, len(parts), 2):  # even parts are outside code fences
+        parts[i] = _CODES.sub(named, parts[i])
+    return "".join(parts)
 
 
 # The two product tables of eda_report.html (src/data/eda.py render_html).
@@ -126,6 +150,23 @@ def name_report(report: str) -> str:
             r"<tr><td>([^<]*)</td>",
             lambda m: f"<tr><td>{html.escape(name(m.group(1)))}</td><td>{m.group(1)}</td>",
             table,
+        )
+        report = report[:start] + table + report[end:]
+    return _name_group_cells(report)
+
+
+def _name_group_cells(report: str) -> str:
+    """Category and department codes in the report's category and item tables, with names."""
+    for title, first in (("Categories", "cat_id"), ("Items (training period)", None)):
+        heading = f"<h2>{title}</h2><table>"
+        start = report.find(heading)
+        end = report.find("</table>", start)
+        if start < 0 or end < 0:
+            continue
+        table = re.sub(
+            r"<td>((?:FOODS|HOUSEHOLD|HOBBIES)(?:_\d)?)</td>",
+            lambda m: f"<td>{html.escape(annotate(m.group(1)))}</td>",
+            report[start:end],
         )
         report = report[:start] + table + report[end:]
     return report

@@ -143,8 +143,7 @@ def _limitations(run: ra.RunArtifacts) -> None:
     section = common.markdown_section(card, "Limitations") if card else None
     with st.expander("Model limitations and intended use", expanded=True):
         if section:
-            st.markdown(common.plain_markdown(section))
-            common.store_key(section)  # no product key here: expanders cannot be nested
+            common.named_markdown(section)
         else:
             st.markdown(
                 "The model card with the limitations is not available for this run. In general: "
@@ -275,8 +274,7 @@ def _report(run: ra.RunArtifacts, name: str, what: str) -> None:
         st.warning(f"This run has no `{name}`.")
         return
     _source_banner(source, what)
-    st.markdown(common.plain_markdown(text))
-    common.mentioned_names(text)
+    common.named_markdown(text)
 
 
 st.title("Model Evaluation")

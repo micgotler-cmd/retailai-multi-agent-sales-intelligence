@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
+import re
 
-from app import common
+import pytest
+from markdown_it import MarkdownIt
+
+from app import common, product_names
+from src.repositories import run_artifacts as ra
 from tests.app.test_streamlit_app import start
 
 plain = common.plain_markdown
@@ -94,6 +98,138 @@ def test_hostile_input_cannot_make_the_cleaner_slow(text):
     start_time = time.perf_counter()
     plain(text)
     assert time.perf_counter() - start_time < 1.0
+
+
+# --- citations and the text around them stay (the three cases seen on the real run) ---------------
+
+
+def links_in(text: str) -> list[str]:
+    """Targets of the links and images a Markdown renderer would make of a text."""
+    return [
+        child.attrGet("href") or child.attrGet("src") or ""
+        for token in MarkdownIt("commonmark").parse(text)
+        for child in (token.children or [])
+        if child.type in ("link_open", "image")
+    ]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- For FOODS items the SNAP-day difference is 29.0% [F53] (2.63 [F51] vs 2.04 [F52]).",
+        "- The largest weekly price range was 40.3% [F77] (FOODS_1_015). No promotion field.",
+        "- Ridge improved by 0.30 units/item-day or 18.4% in test MAE for Ridge [F14][F15].",
+        "- Three in a row [F1][F2][F3] and grouped [F4, F5] (days: 35 [F6]).",
+        "- A range (1.38 to 66.7) after [F7]\n(on the next line) and [F8] [F9].",
+    ],
+)
+def test_citations_numbers_and_ids_are_kept_exactly(line):
+    assert plain(line) == line
+    assert links_in(plain(line)) == []
+
+
+def test_a_citation_at_the_start_of_a_line_with_a_colon_is_kept():
+    shown = plain("[F12]: 3.4 units")
+    assert "[F12]" in shown and "3.4 units" in shown and links_in(shown) == []
+
+
+def test_names_are_added_to_the_kept_ids():
+    line = "range was 40.3% [F77] (FOODS_1_015)."
+    assert (
+        product_names.annotate(plain(line)) == "range was 40.3% [F77] (Corn Flakes (FOODS_1_015))."
+    )
+
+
+HOSTILE = [
+    "see [x]\n\n> [x]: //evil.example/a",
+    "see [x]\n\n- [x]: //evil.example/a",
+    "see [x]\n\n1. [x]: //evil.example/a",
+    "see [x]\n\n[x]:\n//evil.example/a",
+    "see [x]\n\n[x]: //evil.example/a",
+    "see [x]\n\n> > - [x]:\n> > //evil.example/a",
+    "cite [F1]\n\n> [F1]: //evil.example/a",
+    "cite [F1][F2]\n\n[F2]: //evil.example/a",
+    "cite [F1][F2]\n\n- [F1]: javascript:alert(1)",
+    "[F1](//evil.example/a)",
+    "[F1](javascript:alert(1))",
+    '[F1](https://evil.example/a "t")',
+    "[F1][x]\n\n> [x]: //evil.example/a",
+    "[click][F1]\n\n[F1]: //evil.example/a",
+    "[F14][F15](//evil.example/a)",
+    "![F1](//evil.example/p.png)",
+    "![F1][F2]\n\n> [F2]: //evil.example/p.png",
+    "[![F1](//evil.example/i.png)](//evil.example/l)",
+    "[F1] (//evil.example/a)",
+    "[a\nb]\n\n[a\nb]: //evil.example/a",
+    "<//evil.example> [y](<//evil.example/a b>)",
+    "[F1][x](//evil.example/a)",
+    "[[x][y]](//evil.example/a)",
+    "[a\nb](//evil.example/a)",
+    "~~~\n```\n~~~\n[x](//evil.example/a)\n```",
+    "```\n````\n[x](//evil.example/a)\n```",
+    "```\ncode\n   ```\n[x](//evil.example/a)\n```",
+    "``` a`b\n[x](//evil.example/a)\n```",
+    "<!--\n```\n-->\n[x](//evil.example/a)\n```",
+]
+
+
+@pytest.mark.parametrize("text", HOSTILE)
+def test_hostile_text_makes_no_link_or_image(text):
+    shown = plain(text)
+    assert links_in(shown) == [], shown
+    assert "https://" not in shown
+    assert plain(shown) == shown or links_in(plain(shown)) == []
+
+
+def test_combined_hostile_pieces_make_no_link_or_image():
+    pieces = [
+        "[F1]",
+        "[x]",
+        "![y]",
+        "(//evil.example)",
+        "[F2]: ",
+        "[x]: ",
+        "> ",
+        "- ",
+        " ",
+        "\n",
+        "\n\n",
+        "//evil.example/a",
+        "(javascript:alert(1))",
+        "]",
+        "[",
+        "```",
+        "````",
+        "~~~",
+        "   ",
+        "<!--",
+        "-->",
+        "<div>",
+        "a`b",
+    ]
+    import random
+
+    rng = random.Random(42)
+    for _ in range(40_000):
+        text = "".join(rng.choice(pieces) for _ in range(rng.randint(2, 12)))
+        assert links_in(plain(text)) == [], repr(text)
+
+
+def test_real_report_shapes_keep_every_citation_and_number(tool_run):
+    original = (tool_run / "insights.md").read_text(encoding="utf-8")
+    body = original.replace(ra.FALLBACK_MARKER, "")
+    tokens = re.compile(r"\[F\d+\]|\d+\.\d+|\b[A-Z]+_\d_\d{3}\b")
+    assert tokens.findall(plain(body)) == tokens.findall(body) and tokens.findall(body)
+
+
+@pytest.mark.parametrize("page", ["views/insights.py", "views/model_evaluation.py"])
+def test_the_screens_show_the_kept_text(crew2_run, page):
+    line = "Difference 29.0% [F53] (2.63 [F51] vs 2.04 [F52]); test MAE [F14][F15]."
+    (crew2_run / "insights.md").write_text(f"# I\n\n{line}\n", encoding="utf-8")
+    for name in ("evaluation_report.md", "model_card.md"):
+        (crew2_run / name).write_text(f"# R\n\n## Limitations\n\n{line}\n", encoding="utf-8")
+    shown = [m.value for m in start(page).markdown if line in m.value]
+    assert len(shown) == (1 if page == "views/insights.py" else 3)  # limitations, report, card
 
 
 # --- markdown_section: the Limitations panel takes one section of the model card --------------------
