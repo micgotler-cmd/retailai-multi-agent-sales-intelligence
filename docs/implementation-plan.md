@@ -4,7 +4,9 @@ Four weeks, two developers. Schedule source: section 16 of [project-specificatio
 
 Drafts pending approval: [remaining MVP tasks](remaining-mvp-plan.md), [Agent 7 and RAG](agent7-rag-implementation-plan.md); context: [parallel session handover](parallel-session-handover.md).
 
-**Priority order:** 1. mandatory academic requirements, 2. working end-to-end forecasting, 3. Agent 7 and RAG, 4. Supabase, 5. optional improvements. **MVP milestone:** end of week 3, a local end-to-end run (both crews, both gates, Streamlit) with no RAG and no Supabase.
+**Revised 2026-12-04 (D-16):** Agent 7 and RAG are built next, before the remaining MVP items; the current order is in the [roadmap](remaining-mvp-plan.md). The text below is the original plan.
+
+**Original priority order:** 1. mandatory academic requirements, 2. working end-to-end forecasting, 3. Agent 7 and RAG, 4. Supabase, 5. optional improvements. **MVP milestone:** end of week 3, a local end-to-end run (both crews, both gates, Streamlit) with no RAG and no Supabase.
 
 ```mermaid
 gantt

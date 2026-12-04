@@ -1,6 +1,6 @@
 # Agent 7 and RAG: Implementation Plan
 
-> **DRAFT — Pending Approval.** Implementation is **deferred until the MVP gate passes** (D-16). No architectural choice in this document is approved unless section 9 says so. It does not change [project-specification.md](project-specification.md), [decisions.md](decisions.md) or the design in [rag-and-recommendations.md](rag-and-recommendations.md).
+> **DRAFT design; implementation now prioritized (D-16, updated 2026-12-04), owner Lilach.** The earlier "deferred until the MVP gate" statements below (sections 5, 7 phase 0 and 9 row A) are superseded; see section 12 and [agent7-handover.md](agent7-handover.md). Design choices are still proposals until recorded in decisions.md. No architectural choice in this document is approved unless section 9 says so. It does not change [project-specification.md](project-specification.md), [decisions.md](decisions.md) or the design in [rag-and-recommendations.md](rag-and-recommendations.md).
 
 ## Context
 
@@ -237,3 +237,10 @@ All rows are **Proposed**, except A and C as noted. Nothing here is recorded in 
 - `run_artifacts.py` now has checked access to the Crew 2 files (metrics, forecasts, reports): reuse it. Re-check the reader limits above against the new code.
 - New test helper `tests/crew2_run.py`. D-27 is taken; check the next free decision number.
 - #48 (`ed8dc8c`) fixed deep links: page files moved from `app/pages/` to `app/views/`. Where this document says a page is added or registered, use `app/views/`.
+
+## 12. Changes since planning (up to `69c1471`, #54) and since the decision of 2026-12-04
+
+- **Order:** Agent 7 and RAG come before the remaining MVP items (D-16). The `chromadb` re-audit (section 4) is still a precondition and still not run. Whether the `CLAUDE.md` phase gate is run first or waived is to be confirmed (D-16). Phase 0 no longer needs "MVP gate passed".
+- **Files and reuse:** pages are in `app/views/`; `run_artifacts.py` has `report_file()` and `review()`; agent text on screens goes through `app.common.named_markdown`; display names live in `app/product_names.py` and must not be imported under `src/` (D-28). The next free decision number is D-30.
+- **Home:** `app/crew_status.py` sums the usage of `crew1` and `crew2` only; extend it with Agent 7 or Home reports a disagreement.
+- **Tests:** the suite has 1,245 tests (the "873" of section 8 is old); page lists are in `tests/app/test_streamlit_app.py` and `tests/app/test_flow_run_in_app.py`.
