@@ -21,7 +21,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 | [BLK-07](#blk-07) | Brief wants artifacts in the repository; data terms forbid part of them | Mandatory | High | Decide now; apply before submission |
 | [BLK-08](#blk-08) | No cut-off date for Agent 7 while mandatory work waits | Recommended | High | Now |
 
-## Deferred: index (42)
+## Deferred: index (43)
 
 **Mandatory requirements still open**
 
@@ -95,6 +95,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 | [DT-036](#dt-036) | Report and model card wording | Recommended | Low | P2 |
 | [DT-037](#dt-037) | Forecast quality and uncertainty | Optional | Low | P4 |
 | [DT-038](#dt-038) | LLM usage accounting limits | Optional | Low | P4 |
+| [DT-043](#dt-043) | UI/UX redesign: from analytical report to decision support | Recommended | Medium | P2 after Agent 7 |
 
 **Missing optional functionality**
 
@@ -810,6 +811,21 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 | Dependencies and risks | Provider behavior. |
 | Acceptance and tests | Unit tests. |
 | References | D-25, plan section 6 |
+
+<a id="dt-043"></a>
+
+### DT-043: UI/UX redesign: from analytical report to decision support
+
+| Field | Content |
+|---|---|
+| Class · severity · priority · status | Recommended · Medium · P2 after Agent 7 · Deferred until Agent 7 and RAG are integrated (coordinated UI/UX phase on the complete system) |
+| Affected | `app/` (navigation, all pages, new `app/ui/` components), `.streamlit/config.toml` theme, `tests/app/` |
+| Current → expected | The app reads like a long analytical report: Home is an operations page, Business Insights has six fixed charts and six tables, Model Evaluation is fully technical, business and technical pages are mixed. Expected: business pages first (Dashboard, Product Explorer, AI Advisor, Demand Insights), technical and operational pages separate, consolidated configurable charts, shared filters, consistent components and theme, with all evidence, limitations and data protections kept. |
+| Reproduce | Open the app and look for the store's 28-day outlook or the products needing attention. |
+| Approach | Plan: [ui-ux-redesign-plan.md](ui-ux-redesign-plan.md). Essential items E-1 to E-11 in its order; optional items O-1 to O-8 only with their own approval. Keep Altair (Plotly is not installed and would be a new dependency). |
+| Dependencies and risks | Agent 7 output (AI Advisor, Dashboard card); the forecast summary of the Agent 7 work (attention and opportunity lists). **Decisions needed:** D-27b (an aggregated actual-sales total as a KPI), keeping actual sales static (an interactive history needs a D-27 amendment and a T-04 review), whether New Product Assessment is in scope at all. Absorbs DT-039 (Recommendations screen = E-8), DT-012 (validation badge = E-3), DT-018 (duplicate EDA charts) and hosts DT-001 (Run History) under Operations. |
+| Acceptance and tests | Plan section 10: functional AppTests for every page and run state, usability checks (key figures without scrolling, table views, text plus color for status, palette validated), and security and data-integrity regressions (no actual sales in interactive specs, tooltips, tables or downloads; allowlisted downloads only; safe text; names next to codes; no run or network call from the UI); phase gate afterwards. |
+| References | M-13, M-23, O-06, D-12, D-16, D-27, D-28, D-29, T-04 |
 
 ## Missing optional functionality
 
