@@ -15,6 +15,7 @@ from src.data.eda import fmt
 
 SUMMARY = "eda_summary.json"
 NOT_CAUSAL = "Descriptive association only, not a causal effect."
+MAX_TAB_LABEL = 40
 
 
 def _theme() -> str | None:
@@ -70,6 +71,114 @@ def _fact_product(fact: dict) -> str:
     return product_names.label(item) if isinstance(item, str) else ""
 
 
+def _insights_text(text: str) -> None:
+    """The written insights: the opening lines, then one tab per `##` section (redesign E-7)."""
+    intro, sections = common.split_sections(text)
+    if intro:
+        common.named_markdown(intro)
+    if not sections:
+        return
+    labels = [common.plain_markdown(title)[:MAX_TAB_LABEL] or "Section" for title, _ in sections]
+    for tab, (_, body) in zip(st.tabs(labels), sections, strict=True):
+        with tab:
+            if body:
+                common.named_markdown(body)
+            else:
+                st.caption("This section is empty.")
+
+
+def _pattern_views(tables: dict) -> dict:
+    """One entry per "Compare by" choice: the rows, how to draw them and their table columns.
+
+    The rows are eda_summary.json's tables as written; only display labels are added.
+    """
+    avg = {"avg_daily_units_per_item": "Average daily units per item"}
+    categories = [
+        row | {"cat_id": product_names.category_label(row["cat_id"])}
+        for row in tables.get("category") or []
+    ]
+    snap = [
+        row | {"segment": product_names.category_label(row["segment"])}
+        for row in tables.get("snap") or []
+    ]
+    calendar = {
+        label: [{label: k, "avg": v} for k, v in (tables.get(key) or {}).items()]
+        for key, label in (("weekday", "Weekday"), ("month", "Month"))
+    }
+    return {
+        "Category": (
+            categories,
+            lambda t: charts.segment_bars(categories, "cat_id", "Category", t),
+            {"cat_id": "Category", "items": "Items"} | avg,
+            False,
+        ),
+        "Demand group": (
+            tables.get("demand_group") or [],
+            lambda t: charts.segment_bars(tables["demand_group"], "demand_group", "Group", t),
+            {"demand_group": "Demand group", "items": "Items"} | avg,
+            False,
+        ),
+        "Weekday": (
+            calendar["Weekday"],
+            lambda t: charts.calendar_bars(tables["weekday"], "Weekday", t),
+            {"Weekday": "Weekday", "avg": "Average daily units per item"},
+            False,
+        ),
+        "Month": (
+            calendar["Month"],
+            lambda t: charts.calendar_bars(tables["month"], "Month", t),
+            {"Month": "Month", "avg": "Average daily units per item"},
+            False,
+        ),
+        "SNAP days": (
+            snap,
+            lambda t: charts.snap_bars(snap, t),
+            {
+                "segment": "Segment",
+                "with": "SNAP days",
+                "without": "Other days",
+                "diff_pct": "Difference (%)",
+            },
+            True,
+        ),
+        "Events": (
+            tables.get("event_types") or [],
+            lambda t: charts.event_bars(tables["event_types"], t),
+            {
+                "event_type": "Event type",
+                "days": "Days",
+                "avg_daily_units_per_item": "Average daily units per item",
+                "diff_vs_no_event_pct": "Difference vs no event (%)",
+            },
+            True,
+        ),
+    }
+
+
+def _demand_patterns(summary: dict, theme: str | None) -> None:
+    """One configurable chart instead of six (redesign E-7), with its table view."""
+    period = summary.get("period") or {}
+    st.header("Demand patterns")
+    st.caption(
+        f"Training period {period.get('first_date', '?')} to {period.get('last_date', '?')}"
+        " (T-09). Averages are per item per day, so groups of different sizes compare "
+        "fairly; closure days are excluded."
+    )
+    views = {k: v for k, v in _pattern_views(summary.get("tables") or {}).items() if v[0]}
+    if not views:
+        st.info("This run's EDA summary has no demand-pattern tables.")
+        return
+    choice = st.segmented_control(
+        "Compare by", list(views), default=next(iter(views)), key="pattern_view"
+    )
+    choice = choice if choice in views else next(iter(views))  # clicking it again clears it
+    rows, draw, columns, causal_risk = views[choice]
+    st.altair_chart(draw(theme), width="stretch")
+    if causal_risk:
+        st.caption(NOT_CAUSAL)
+    _table(rows, columns)
+
+
 run = ui.page_header("Business Insights")
 if run is not None:
     text, marker = run.insights()
@@ -78,92 +187,10 @@ if run is not None:
 
     if text is not None:
         _source_banner(run.report, marker)
-        common.named_markdown(_without_fallback_note(text) if marker else text)
+        _insights_text(_without_fallback_note(text) if marker else text)
 
     if summary is not None:
-        tables = summary.get("tables") or {}
-        theme = _theme()
-        period = summary.get("period") or {}
-        st.header("Demand patterns")
-        st.caption(
-            f"Training period {period.get('first_date', '?')} to {period.get('last_date', '?')}"
-            " (T-09). Averages are per item per day, so groups of different sizes compare "
-            "fairly; closure days are excluded."
-        )
-        avg = {"avg_daily_units_per_item": "Average daily units per item"}
-
-        # display labels only: the values behind them are unchanged
-        categories = [
-            row | {"cat_id": product_names.category_label(row["cat_id"])}
-            for row in tables.get("category") or []
-        ]
-        snap = [
-            row | {"segment": product_names.category_label(row["segment"])}
-            for row in tables.get("snap") or []
-        ]
-
-        col1, col2 = st.columns(2)
-        with col1:
-            st.subheader("By category")
-            if categories:
-                st.altair_chart(
-                    charts.segment_bars(categories, "cat_id", "Category", theme),
-                    width="stretch",
-                )
-                _table(categories, {"cat_id": "Category", "items": "Items"} | avg)
-        with col2:
-            st.subheader("By demand group")
-            if tables.get("demand_group"):
-                st.altair_chart(
-                    charts.segment_bars(tables["demand_group"], "demand_group", "Group", theme),
-                    width="stretch",
-                )
-                _table(
-                    tables["demand_group"], {"demand_group": "Demand group", "items": "Items"} | avg
-                )
-
-        col1, col2 = st.columns(2)
-        for col, key, label in ((col1, "weekday", "Weekday"), (col2, "month", "Month")):
-            with col:
-                st.subheader(f"By {label.lower()}")
-                if tables.get(key):
-                    st.altair_chart(
-                        charts.calendar_bars(tables[key], label, theme), width="stretch"
-                    )
-                    _table(
-                        [{label: k, "avg": v} for k, v in tables[key].items()],
-                        {label: label, "avg": "Average daily units per item"},
-                    )
-
-        col1, col2 = st.columns(2)
-        with col1:
-            st.subheader("SNAP days vs other days")
-            if snap:
-                st.altair_chart(charts.snap_bars(snap, theme), width="stretch")
-                st.caption(NOT_CAUSAL)
-                _table(
-                    snap,
-                    {
-                        "segment": "Segment",
-                        "with": "SNAP days",
-                        "without": "Other days",
-                        "diff_pct": "Difference (%)",
-                    },
-                )
-        with col2:
-            st.subheader("Event days vs days without an event")
-            if tables.get("event_types"):
-                st.altair_chart(charts.event_bars(tables["event_types"], theme), width="stretch")
-                st.caption(NOT_CAUSAL)
-                _table(
-                    tables["event_types"],
-                    {
-                        "event_type": "Event type",
-                        "days": "Days",
-                        "avg_daily_units_per_item": "Average daily units per item",
-                        "diff_vs_no_event_pct": "Difference vs no event (%)",
-                    },
-                )
+        _demand_patterns(summary, _theme())
 
         facts = summary.get("facts") or []
         if facts:
