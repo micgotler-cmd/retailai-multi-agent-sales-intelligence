@@ -1,8 +1,8 @@
 # RAG and Recommendations (Agent 7)
 
-Optional, time-boxed enhancement (O-01, status Deferred until the MVP gate, D-16). Requirements: section 10 of [project-specification.md](project-specification.md). Agent role: [agents-and-tasks.md](agents-and-tasks.md). RAG is never a prerequisite for forecasting.
+Optional, time-boxed enhancement (O-01), **prioritized as the next work, owner Lilach (D-16, 2026-12-04)**; see [agent7-handover.md](agent7-handover.md). Requirements: section 10 of [project-specification.md](project-specification.md). Agent role: [agents-and-tasks.md](agents-and-tasks.md). RAG is never a prerequisite for forecasting.
 
-Detailed implementation plan (**DRAFT, pending approval; deferred until the MVP gate**): [agent7-rag-implementation-plan.md](agent7-rag-implementation-plan.md).
+Detailed implementation plan (**design draft; choices pending approval**): [agent7-rag-implementation-plan.md](agent7-rag-implementation-plan.md).
 
 ## Scope
 
