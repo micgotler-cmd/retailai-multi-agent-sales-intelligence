@@ -1,4 +1,4 @@
-"""Home: both crews' execution records and the Flow's total LLM usage.
+"""Pipeline & architecture (moved from Home, redesign E-1): both crews' execution records and the Flow's total LLM usage.
 
 The reports are hand-written in the shape of the real ones (usage numbers of the first real
 Flow run). Nothing here runs a crew or calls a model.
@@ -15,6 +15,8 @@ import pytest
 from app import common, crew_status
 from src.repositories import run_artifacts as ra
 from tests.app.test_streamlit_app import start, text
+
+PIPELINE = "views/pipeline.py"  # the run record moved here from Home (redesign E-1)
 
 RUN = "20261201-134501-aaaaaa"
 OLD = "20261120-000000-000000"
@@ -127,10 +129,10 @@ def test_a_completed_flow_shows_both_crews_and_the_total(tmp_path):
     assert not total.message and not total.notes and not one.notes and not two.notes
 
 
-def test_home_draws_both_crews_with_the_same_metrics(tmp_path, monkeypatch):
+def test_pipeline_draws_both_crews_with_the_same_metrics(tmp_path, monkeypatch):
     make(tmp_path, crew1=CREW1, crew2=CREW2, flow=FLOW)
     monkeypatch.setenv(common.RUNS_DIR_ENV, str(tmp_path))
-    at = start()
+    at = start(PIPELINE)
     headings = [s.value for s in at.subheader]
     order = ["Flow", "Crew 1: Data Analyst", "Crew 2: Data Scientist", "Total Flow usage"]
     assert [h for h in headings if h in order] == order
@@ -273,10 +275,10 @@ def test_a_missing_or_invalid_number_is_never_shown_as_zero(tmp_path, stage, bud
     assert (view.calls, view.tokens) == ("not recorded", "not recorded")
 
 
-def test_home_never_shows_zero_tokens_for_a_report_without_usage(tmp_path, monkeypatch):
+def test_pipeline_never_shows_zero_tokens_for_a_report_without_usage(tmp_path, monkeypatch):
     make(tmp_path, crew1={"status": "completed", "insights_source": "template", "llm_budget": {}})
     monkeypatch.setenv(common.RUNS_DIR_ENV, str(tmp_path))
-    values = [m.value for m in start().metric]
+    values = [m.value for m in start(PIPELINE).metric]
     assert "0 / 0" not in values and "? / ?" not in values
     assert values.count("not recorded") == 2
 
@@ -321,7 +323,7 @@ def test_report_text_cannot_add_links_or_images(tmp_path, monkeypatch):
     }
     make(tmp_path, crew1=CREW1, crew2=crew2)
     monkeypatch.setenv(common.RUNS_DIR_ENV, str(tmp_path))
-    at = start()
+    at = start(PIPELINE)
     assert "evil.example" not in text(at)
 
 
@@ -347,7 +349,7 @@ def test_a_run_that_failed_in_the_flow_is_not_the_default(tmp_path, monkeypatch)
     make(tmp_path, OLD, crew1=CREW1)
     make(tmp_path, RUN, crew1=CREW1, flow=flow(status="FAILED", failed_stage="gate2"))
     monkeypatch.setenv(common.RUNS_DIR_ENV, str(tmp_path))
-    at = start()
+    at = start(PIPELINE)
     assert at.sidebar.selectbox[0].value == OLD
     assert at.sidebar.selectbox[0].options[0].endswith("· failed")
 

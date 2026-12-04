@@ -100,7 +100,7 @@ def test_the_page_loads_on_a_complete_run(crew2_run):
 
 def test_the_page_is_registered_in_the_navigation():
     source = Path("app/streamlit_app.py").read_text(encoding="utf-8")
-    assert '"Forecasting"' in source and "views/model_evaluation.py" in source
+    assert '"Analysis & trust"' in source and "views/model_evaluation.py" in source
 
 
 def test_the_headline_numbers_are_the_values_in_metrics(crew2_run):

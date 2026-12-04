@@ -15,6 +15,8 @@ from streamlit.testing.v1 import AppTest
 from app import common
 from src.repositories import run_artifacts as ra
 
+PIPELINE = "views/pipeline.py"  # the run record moved here from Home (redesign E-1)
+
 APP = str(Path(__file__).resolve().parents[2] / "app" / "streamlit_app.py")
 PAGES = ["views/home.py", "views/data_quality.py", "views/eda.py", "views/insights.py"]
 DONE = "20261124-164623-7d1d1d"
@@ -95,19 +97,18 @@ def test_run_picker_defaults_to_the_newest_completed_run(runs):
     assert len(picker.options) == 3
 
 
-def test_home_shows_status_usage_and_outputs(runs):
-    at = start()
+def test_pipeline_page_shows_status_usage_and_outputs(runs):
+    at = start(PIPELINE)
     shown = text(at)
     assert "Crew 1 status: **completed**" in shown
     assert "Business Analyst agent" in shown
     assert "10 / 100" in shown and "44,069 / 200,000" in shown
-    assert "CA_1" in shown and "28 days" in shown
     files = files_table(at)
     assert list(files["File"]) == list(ra.CREW1_FILES) and files["Present"].all()
 
 
-def test_home_shows_fallback_and_problems_of_another_run(runs):
-    at = start()
+def test_pipeline_page_shows_fallback_and_problems_of_another_run(runs):
+    at = start(PIPELINE)
     at.sidebar.selectbox[0].set_value(OLDER).run()
     assert not at.exception
     shown = text(at)
@@ -115,8 +116,8 @@ def test_home_shows_fallback_and_problems_of_another_run(runs):
     assert "Fallback reason: Agent 3 did not call save_insights" in shown
 
 
-def test_home_marks_a_failed_run_and_missing_files(runs):
-    at = start()
+def test_pipeline_page_marks_a_failed_run_and_missing_files(runs):
+    at = start(PIPELINE)
     at.sidebar.selectbox[0].set_value(FAILED).run()
     assert not at.exception
     assert any("failed" in e.body for e in at.error)
@@ -164,3 +165,31 @@ def test_chosen_run_is_kept_when_changing_page(runs):
     at.run()
     assert not at.exception
     assert any("Fallback insights" in w.value for w in at.warning)  # OLDER is a fallback run
+
+
+def test_overview_shows_the_scope_the_run_at_a_glance_and_where_to_look(runs):
+    """Redesign E-1: Home is a short business overview; the run record is one link away."""
+    at = start()
+    shown = text(at)
+    assert "CA_1" in shown and "28 days" in shown  # the data scope stays on the overview
+    assert [h.value for h in at.header] == ["This run at a glance", "Where to look", "Data scope"]
+    assert "Crew 1 status: **completed**" in shown  # one line per crew, from the same view
+    assert "10 / 100" not in shown  # LLM usage is on Pipeline & architecture, not here
+    links = [e.proto.label for e in at.get("page_link")]
+    assert links == [
+        "Forecast",
+        "Business Insights",
+        "Model Evaluation",
+        "Data Quality",
+        "Pipeline & architecture",
+    ]
+
+
+def test_navigation_has_three_sections_and_keeps_the_page_addresses():
+    from pathlib import Path
+
+    source = Path("app/streamlit_app.py").read_text(encoding="utf-8")
+    sections = ['"Business"', '"Analysis & trust"', '"Operations"']
+    assert all(s in source for s in sections)
+    assert source.index(sections[0]) < source.index(sections[1]) < source.index(sections[2])
+    assert "url_path" not in source  # addresses stay the file names (deep links unchanged)

@@ -40,6 +40,7 @@ PAGES = {
     "insights": "Business Insights",
     "forecast": "Forecast",
     "model_evaluation": "Model Evaluation",
+    "pipeline": "Pipeline & architecture",
 }
 
 
