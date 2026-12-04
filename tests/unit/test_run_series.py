@@ -11,6 +11,7 @@ import pytest
 
 from src.repositories import run_artifacts as ra
 from src.repositories import run_series as rs
+from tests.conftest import symlink_or_skip
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -181,7 +182,7 @@ def test_a_symlink_or_a_path_outside_the_run_folder_is_refused(run_dir, tmp_path
     outside = tmp_path / "elsewhere.csv"
     shutil.copy(run_dir / "clean_data.csv", outside)
     (run_dir / "clean_data.csv").unlink()
-    (run_dir / "clean_data.csv").symlink_to(outside)
+    symlink_or_skip(run_dir / "clean_data.csv", outside)
     with pytest.raises(rs.SeriesError, match="regular file inside the run folder"):
         rs.daily_sales(load(run_dir), ["FOODS_1_001"], "2011-06-01", "2011-06-02")
 

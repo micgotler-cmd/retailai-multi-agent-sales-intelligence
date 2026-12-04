@@ -15,6 +15,34 @@ from src.utils.llm import disable_crewai_telemetry
 # Tests never send CrewAI telemetry or traces (no network in tests).
 disable_crewai_telemetry()
 
+
+def symlink_or_skip(link: Path, target: Path) -> None:
+    """Create a symbolic link, or skip the test where the system does not allow one.
+
+    Windows creates symbolic links only with Developer Mode or administrator rights
+    (WinError 1314); a test about refusing symlinks cannot run there.
+    """
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"symbolic links are not available here: {exc}")
+
+
+def link_without_copy(link: Path, target: Path) -> None:
+    """Make `target` available at `link` without copying the data: a symbolic link,
+    else a hard link (allowed on Windows without extra rights, same volume), else a copy."""
+    import os
+    import shutil
+
+    for make in (lambda: link.symlink_to(target), lambda: os.link(target, link)):
+        try:
+            make()
+            return
+        except (OSError, NotImplementedError):
+            continue
+    shutil.copyfile(target, link)
+
+
 N_DAYS = 200  # evaluation file length; the validation file has N_DAYS - 28 days
 STORE = "CA_1"
 
