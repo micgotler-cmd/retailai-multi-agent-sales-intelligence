@@ -15,7 +15,7 @@ from src.flows import gates, manifest
 from src.flows import retailai_flow as rf
 from src.ml import models
 from src.tools import data_tools as dt
-from tests.conftest import ITEMS, write_scope_file
+from tests.conftest import ITEMS, link_without_copy, write_scope_file
 from tests.fake_llm import fake_llm
 from tests.integration.test_data_analyst_crew import happy_script as crew1_script
 from tests.integration.test_data_scientist_crew import happy_script as crew2_script
@@ -283,7 +283,7 @@ def test_an_ingestion_failure_on_the_real_data_makes_zero_llm_calls(tmp_path: Pa
     raw = tmp_path / "raw"
     raw.mkdir()
     for name in ("sales_train_evaluation.csv", "sell_prices.csv"):
-        (raw / name).symlink_to((REAL_RAW / name).resolve())  # the data is not copied
+        link_without_copy(raw / name, (REAL_RAW / name).resolve())  # the data is not copied
     calendar = pd.read_csv(REAL_RAW / "calendar.csv")
     calendar.drop(index=[400]).to_csv(raw / "calendar.csv", index=False)  # a missing day
     runs = tmp_path / "runs"

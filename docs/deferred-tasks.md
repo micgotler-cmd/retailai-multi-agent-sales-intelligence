@@ -8,12 +8,10 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 
 **Keeping it current:** add new findings here with the next free number; when an item is done, change its status, name the PR and move it to the "Done" list; never reuse a number.
 
-## Flagged: handle now (8)
+## Flagged: handle now (6)
 
 | ID | Title | Class | Severity | When |
 |---|---|---|---|---|
-| [BLK-01](#blk-01) | `chromadb` security re-audit not run | Mandatory | High | Before RAG code |
-| [BLK-02](#blk-02) | Phase gate before Agent 7 neither run nor waived | Mandatory | High | Before Agent 7 code |
 | [BLK-03](#blk-03) | Agent 7 design decisions open | Mandatory | High | Before Agent 7 code |
 | [BLK-04](#blk-04) | No instructor confirmation of the extension | Mandatory | High | Now |
 | [BLK-05](#blk-05) | Integration points Agent 7 will break or trip | Mandatory | Medium | Inside the Agent 7 work |
@@ -113,7 +111,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 
 | Field | Content |
 |---|---|
-| Class · severity · priority · status | Mandatory · High · Before RAG code · **Flagged, not deferred** |
+| Class · severity · priority · status | Mandatory · High · Before RAG code · **Flagged, not deferred** · **Done 2026-12-04 (phase gate, `feature/phase-gate-ui`)** |
 | Affected | `pyproject.toml`/`uv.lock` (transitive `chromadb` 1.5.9), `docs/security-reviews.md` |
 | Current → expected | Five advisories accepted in D-24 (last audit 2026-12-01); the re-audit approved on 2026-12-02 was never run; advisory IDs are not recorded. Expected: re-audited, IDs and reachability recorded, then accept, upgrade or replace. |
 | Reproduce | n/a |
@@ -128,7 +126,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 
 | Field | Content |
 |---|---|
-| Class · severity · priority · status | Mandatory · High · Before Agent 7 code · **Flagged, not deferred** |
+| Class · severity · priority · status | Mandatory · High · Before Agent 7 code · **Flagged, not deferred** · **Done 2026-12-04 (phase gate, `feature/phase-gate-ui`)** |
 | Affected | All code since the gate after P-10: #47 to #55 (forecast screens, narrow actual-sales reader, names, text filter) |
 | Current → expected | `CLAUDE.md` requires a security review and an end-to-end test before a new phase. Last gate: 2026-12-01. Expected: gate run and passed, or a waiver by both developers recorded in D-16. |
 | Reproduce | n/a |
@@ -883,6 +881,8 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 | README said there was no code; inaccurate Home sentence about training data; Model Evaluation did not warn about unvalidated runs | #53 |
 | Saved-text filter dropped text after citations and let some link definitions through | #54 |
 | Phase-gate findings after P-10 (run id check, agent Markdown, secrets in `repr`, secrets scan, forest reproducibility) | #40 |
+| BLK-01 `chromadb` re-audit: four advisories, IDs recorded, server mode only, accepted again (D-24) | `feature/phase-gate-ui` |
+| BLK-02 phase gate before the UI/UX redesign and Agent 7: no high or medium finding; Windows symlink and deep-link tests fixed | `feature/phase-gate-ui` |
 
 ## Accepted, not tasks
 
