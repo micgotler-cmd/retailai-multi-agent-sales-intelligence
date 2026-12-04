@@ -10,7 +10,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from app import charts, common, product_names
+from app import charts, common, product_names, ui
 from src.data.eda import fmt
 
 SUMMARY = "eda_summary.json"
@@ -70,8 +70,7 @@ def _fact_product(fact: dict) -> str:
     return product_names.label(item) if isinstance(item, str) else ""
 
 
-st.title("Business Insights")
-run = common.selected_run()
+run = ui.page_header("Business Insights")
 if run is not None:
     text, marker = run.insights()
     summary = run.json(SUMMARY)

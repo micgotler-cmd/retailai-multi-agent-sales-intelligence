@@ -19,7 +19,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from app import charts, common, product_names, tables
+from app import charts, common, product_names, tables, ui
 from src.repositories import run_artifacts as ra
 from src.repositories import run_series
 
@@ -277,8 +277,7 @@ def _report(run: ra.RunArtifacts, name: str, what: str) -> None:
     common.named_markdown(text)
 
 
-st.title("Model Evaluation")
-run = common.selected_run()
+run = ui.page_header("Model Evaluation")
 if run is not None:
     review = run.review()
     _status(review)

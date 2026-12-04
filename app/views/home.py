@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from app import common, crew_status, product_names, tables
+from app import common, crew_status, product_names, tables, ui
 from src.data.scope import ScopeError, load_scope
 from src.repositories import run_artifacts as ra
 
@@ -41,7 +41,7 @@ CREW2_LABELS = {
     "model_card.md": "Model card",
 }
 
-st.title("RetailAI: sales intelligence")
+run = ui.page_header("RetailAI: sales intelligence")
 st.write(
     "Multi-agent analysis and 28-day sales forecasting on the Kaggle M5 (Walmart) dataset. "
     "A team of AI agents validates and cleans the data, explains demand patterns and writes "
@@ -187,7 +187,6 @@ def _total(view: crew_status.TotalView) -> None:
 
 
 st.header("Selected run")
-run = common.selected_run()
 if run is not None:
     _flow_status(run)
     reads = crew_status.read_reports(run)

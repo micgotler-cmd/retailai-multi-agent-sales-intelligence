@@ -19,7 +19,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 | [BLK-07](#blk-07) | Brief wants artifacts in the repository; data terms forbid part of them | Mandatory | High | Decide now; apply before submission |
 | [BLK-08](#blk-08) | No cut-off date for Agent 7 while mandatory work waits | Recommended | High | Now |
 
-## Deferred: index (43)
+## Deferred: index (42)
 
 **Mandatory requirements still open**
 
@@ -41,7 +41,6 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 | [DT-009](#dt-009) | Forecast of a run the Flow never checked can be downloaded | Recommended | Medium | P2 |
 | [DT-010](#dt-010) | Broken or foreign Crew 2 report counts as merely 'unchecked' | Recommended | Medium | P2 |
 | [DT-011](#dt-011) | Forecast says 'The Flow ended SCIENTIST_DONE' for an unfinished run | Recommended | Low | P2 |
-| [DT-012](#dt-012) | Data Quality, EDA and Business Insights do not say whether the run is validated | Recommended | Medium | P2 |
 | [DT-013](#dt-013) | Data Quality 'Period' value is cut off | Recommended | Low | P3 |
 | [DT-014](#dt-014) | 'No run found' message suggests Crew 1 only | Recommended | Low | P3 |
 | [DT-015](#dt-015) | Raw codes in Home's error and warning texts | Recommended | Low | P3 |
@@ -401,7 +400,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 
 | Field | Content |
 |---|---|
-| Class · severity · priority · status | Recommended · Medium · P2 · Deferred until Agent 7 and RAG are integrated |
+| Class · severity · priority · status | Recommended · Medium · P2 · Deferred until Agent 7 and RAG are integrated · **Done 2026-12-04 (redesign E-3, `feature/ui-header-badge`)** |
 | Affected | `app/views/data_quality.py`, `eda.py`, `insights.py` |
 | Current → expected | A failed or unfinished run can be read on these pages without any warning (Home, Forecast and Model Evaluation warn). |
 | Reproduce | Select a failed run, open Business Insights. |
@@ -899,6 +898,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 | Phase-gate findings after P-10 (run id check, agent Markdown, secrets in `repr`, secrets scan, forest reproducibility) | #40 |
 | BLK-01 `chromadb` re-audit: four advisories, IDs recorded, server mode only, accepted again (D-24) | #58 |
 | BLK-02 phase gate before the UI/UX redesign and Agent 7: no high or medium finding; Windows symlink and deep-link tests fixed | #58 |
+| DT-012 Data Quality, EDA and Business Insights did not say whether the run is validated: every page now has the shared header with the validation badge (redesign E-3) | `feature/ui-header-badge` |
 
 ## Accepted, not tasks
 
