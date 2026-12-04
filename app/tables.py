@@ -156,6 +156,44 @@ def improvement(metrics: dict) -> dict:
     }
 
 
+def verdict(metrics: dict) -> dict:
+    """Final-test comparison per product, for the one-line verdict (redesign E-9).
+
+    Counts the products where the selected model's MAE is lower, higher or equal to Seasonal
+    Naive's, from the scores metrics.json holds (written by src/ml); nothing is re-scored.
+    """
+    ours = metrics["test"]["per_item"]
+    base = metrics["test"]["seasonal_naive"]["per_item"]
+    shared = [item for item in ours if item in base]
+    lower = sum(ours[i]["mae"] < base[i]["mae"] for i in shared)
+    higher = sum(ours[i]["mae"] > base[i]["mae"] for i in shared)
+    gain = improvement(metrics)
+    return {
+        "model": model_name(metrics["selected_model"]),
+        "products": len(shared),
+        "lower": lower,
+        "higher": higher,
+        "equal": len(shared) - lower - higher,
+        "model_mae": gain["model"],
+        "baseline": gain["baseline"],
+        "percent": gain["percent"],
+    }
+
+
+def verdict_text(metrics: dict, approved: bool) -> str:
+    """One sentence a manager can read first; the numbers are the page's own KPIs."""
+    v = verdict(metrics)
+    direction = "lower" if v["percent"] >= 0 else "higher"
+    text = (
+        f"On the final test, **{v['model']} has a lower error than Seasonal Naive on {v['lower']} of "
+        f"{v['products']} products** (higher on {v['higher']}, equal on {v['equal']}); overall MAE "
+        f"{v['model_mae']:.4f} against {v['baseline']:.4f}, {abs(v['percent']):.1f}% {direction}."
+    )
+    if not approved:
+        text = "**Not validated, for diagnosis only:** " + text
+    return text
+
+
 def window_labels(metrics: dict) -> list[tuple[str, str]]:
     """(window name, "first date to last date") of the three backtest windows, in order."""
     windows = metrics["models"]["ridge"]["backtest"]["windows"]
