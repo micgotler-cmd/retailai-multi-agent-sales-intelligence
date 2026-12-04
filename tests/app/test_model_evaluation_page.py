@@ -119,7 +119,9 @@ def test_the_headline_numbers_are_the_values_in_metrics(crew2_run):
 
 
 def test_header_names_the_run_model_version_and_the_fixed_selection(crew2_run):
-    caption = start(PAGE).caption[0].value
+    captions = start(PAGE).caption
+    assert captions[0].value.startswith("Westside Market (CA_1) · Run ")  # shared header
+    caption = captions[1].value  # the page's own header line
     metrics = metrics_of(crew2_run)
     assert crew2_run.name in caption and metrics["refit"]["model_version"] in caption
     assert "fixed rule in code" in caption and "no agent chooses" in caption

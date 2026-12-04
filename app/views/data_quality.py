@@ -8,12 +8,11 @@ from __future__ import annotations
 
 import streamlit as st
 
-from app import common, product_names, tables
+from app import common, product_names, tables, ui
 
 FILES = ["quality_report.json", "cleaning_log.json", "dataset_contract.json", "contract_check.json"]
 
-st.title("Data Quality")
-run = common.selected_run()
+run = ui.page_header("Data Quality")
 if run is not None:
     st.caption(
         "Results of Agent 1 (Data Validator) and Agent 2 (Data Cleaner). Every check and count "

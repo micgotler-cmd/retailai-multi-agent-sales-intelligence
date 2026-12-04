@@ -12,3 +12,9 @@ headless = true
 
 [client]
 showErrorDetails = false
+
+[theme]
+# RetailAI visual identity (UI/UX redesign E-2): one primary color, the same blue as the
+# charts' first series (validated for color-vision deficiency, app/charts.py). Light and
+# dark mode both follow the viewer's setting.
+primaryColor = "#2a78d6"

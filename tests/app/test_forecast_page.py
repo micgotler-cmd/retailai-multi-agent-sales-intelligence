@@ -74,7 +74,9 @@ def test_the_page_loads_with_header_picture_forecast_chart_table_and_download(cr
 
 
 def test_the_header_names_the_run_model_version_and_the_28_day_horizon(crew2_run):
-    caption = start(PAGE).caption[0].value
+    captions = start(PAGE).caption
+    assert captions[0].value.startswith("Westside Market (CA_1) · Run ")  # shared header
+    caption = captions[1].value  # the page's own header line
     metrics, forecast = metrics_of(crew2_run), forecast_of(crew2_run)
     first, last = forecast["forecast_date"].min(), forecast["forecast_date"].max()
     assert crew2_run.name in caption and metrics["refit"]["model_version"] in caption

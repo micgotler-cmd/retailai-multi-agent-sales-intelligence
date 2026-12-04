@@ -13,7 +13,7 @@ import re
 
 import streamlit as st
 
-from app import charts, common, eda_display, product_names
+from app import charts, common, eda_display, product_names, ui
 
 REPORT = "eda_report.html"
 SUMMARY = "eda_summary.json"
@@ -52,8 +52,7 @@ def _products_by_name(summary: dict | None) -> None:
             st.altair_chart(charts.item_bars(rows, value, axis, _theme()), width="stretch")
 
 
-st.title("Exploratory Data Analysis")
-run = common.selected_run()
+run = ui.page_header("Exploratory Data Analysis")
 if run is not None:
     html = run.text(REPORT)
     if html is None:

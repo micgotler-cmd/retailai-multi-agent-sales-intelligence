@@ -14,7 +14,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from app import charts, common, product_names, tables
+from app import charts, product_names, tables, ui
 from src.repositories import run_artifacts as ra
 from src.repositories import run_series
 
@@ -171,8 +171,7 @@ def _download(run: ra.RunArtifacts, metrics: dict) -> None:
     )
 
 
-st.title("Forecast")
-run = common.selected_run()
+run = ui.page_header("Forecast")
 if run is not None:
     loaded = _load(run)
     if loaded is not None:

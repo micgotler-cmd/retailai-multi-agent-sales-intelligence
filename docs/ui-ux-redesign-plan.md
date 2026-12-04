@@ -172,8 +172,8 @@ Rules: components receive prepared values (no file access, no computation of sta
 | ID | Improvement | Complexity | Depends on |
 |---|---|---|---|
 | E-1 | Navigation: Business / Analysis & trust / Operations; Home's operations content moves to "Pipeline & architecture" | S | Page-list tests updated |
-| E-2 | Components C-1 to C-5, C-8, C-10 and the theme | M | — |
-| E-3 | Validation badge and run header on every page (also fixes DT-012) | S | E-2 |
+| E-2 | Components C-1 to C-5, C-8, C-10 and the theme. **In review (`feature/ui-header-badge`):** `app/ui.py` with the page header, status badge, KPI tile, provenance labels and empty states, and the theme color; the filter bar (C-5) comes with its first user (E-6/E-7) | M | — |
+| E-3 | Validation badge and run header on every page (also fixes DT-012). **In review (`feature/ui-header-badge`)** | S | E-2 |
 | E-4 | Dashboard: KPIs, outlook, needs-attention and opportunity lists, advisor summary, links | L | E-2; forecast summary from Agent 7 work; D-27b for the actual-total tile |
 | E-5 | Product Explorer: cards/list, filters, drill-down tabs, deep links | L | E-2, E-6 |
 | E-6 | Consolidated Forecast chart (aggregation control) used by Forecast and Product Explorer | M | — |
