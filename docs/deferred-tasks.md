@@ -13,7 +13,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 | ID | Title | Class | Severity | When |
 |---|---|---|---|---|
 | [BLK-01](#blk-01) | `chromadb` security re-audit not run | Mandatory | High | Before RAG code |
-| [BLK-02](#blk-02) | Phase gate before Agent 7 neither run nor waived | Mandatory | High | Before Agent 7 code |
+| [BLK-02](#blk-02) | Phase gate before Agent 7 neither run nor waived | Mandatory | High | Before the first UI code PR (D-16 amended) |
 | [BLK-03](#blk-03) | Agent 7 design decisions open | Mandatory | High | Before Agent 7 code |
 | [BLK-04](#blk-04) | No instructor confirmation of the extension | Mandatory | High | Now |
 | [BLK-05](#blk-05) | Integration points Agent 7 will break or trip | Mandatory | Medium | Inside the Agent 7 work |
@@ -95,7 +95,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 | [DT-036](#dt-036) | Report and model card wording | Recommended | Low | P2 |
 | [DT-037](#dt-037) | Forecast quality and uncertainty | Optional | Low | P4 |
 | [DT-038](#dt-038) | LLM usage accounting limits | Optional | Low | P4 |
-| [DT-043](#dt-043) | UI/UX redesign: from analytical report to decision support | Recommended | Medium | P2 after Agent 7 |
+| [DT-043](#dt-043) | UI/UX redesign: from analytical report to decision support | Recommended | Medium | Part 1 now, part 2 after Agent 7 (D-16 amended) |
 
 **Missing optional functionality**
 
@@ -818,7 +818,7 @@ The one list of open bugs, fixes, improvements, technical debt and missing work.
 
 | Field | Content |
 |---|---|
-| Class · severity · priority · status | Recommended · Medium · P2 after Agent 7 · Deferred until Agent 7 and RAG are integrated (coordinated UI/UX phase on the complete system) |
+| Class · severity · priority · status | Recommended · Medium · **Part 1 (E-1, E-2, E-3, E-6, E-7, E-9 and E-10) now, before Agent 7; part 2 (E-4, E-5 and E-8) after Agent 7** (D-16 amended 2026-12-04) · Part 1 in progress, part 2 deferred |
 | Affected | `app/` (navigation, all pages, new `app/ui/` components), `.streamlit/config.toml` theme, `tests/app/` |
 | Current → expected | The app reads like a long analytical report: Home is an operations page, Business Insights has six fixed charts and six tables, Model Evaluation is fully technical, business and technical pages are mixed. Expected: business pages first (Dashboard, Product Explorer, AI Advisor, Demand Insights), technical and operational pages separate, consolidated configurable charts, shared filters, consistent components and theme, with all evidence, limitations and data protections kept. |
 | Reproduce | Open the app and look for the store's 28-day outlook or the products needing attention. |

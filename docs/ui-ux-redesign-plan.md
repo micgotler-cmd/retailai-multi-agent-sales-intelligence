@@ -1,6 +1,6 @@
 # UI/UX Redesign Plan: from analytical report to decision support
 
-> **Status: plan only, not approved, nothing implemented.** Written 2026-12-04 against `dev` at `bb6d44e` (#56). The redesign is a **coordinated phase after Agent 7 and RAG are completed and integrated** (D-16), so it can be designed on the complete system. Backlog entry: [DT-043](deferred-tasks.md#dt-043). Requirements are not changed here ([project-specification.md](project-specification.md), M-13, M-23, O-06); every point below that touches an approved decision (D-12, D-27, D-28, D-29, T-04) is marked **needs decision** and is not built before both developers approve it.
+> **Status: plan only, not approved, nothing implemented.** Written 2026-12-04 against `dev` at `bb6d44e` (#56). **Order amended 2026-12-04 (D-16):** **part 1** (E-1, E-2, E-3, E-6, E-7, E-9 and E-10, the items without an Agent 7 dependency) is built **now**, before Agent 7 and RAG; **part 2** (E-4, E-5 and E-8) follows Agent 7, because it needs its output and forecast summary. The decisions in section 11 are still needed before the items that depend on them. Backlog entry: [DT-043](deferred-tasks.md#dt-043). Requirements are not changed here ([project-specification.md](project-specification.md), M-13, M-23, O-06); every point below that touches an approved decision (D-12, D-27, D-28, D-29, T-04) is marked **needs decision** and is not built before both developers approve it.
 
 ## 1. Goal
 
@@ -196,7 +196,7 @@ Rules: components receive prepared values (no file access, no computation of sta
 | O-7 | Custom logo and fonts beyond the theme options | Cosmetic |
 | O-8 | Run button | D-29: its own approval and safeguards; not part of this redesign |
 
-**Suggested order (one small PR each):** E-1 + E-2 + E-3 → E-6 → E-7 → E-10 + E-9 → E-5 → E-8 → E-4 (needs the most inputs) → E-11 if not already done → optional items by decision.
+**Order (one small PR each), amended 2026-12-04 (D-16):** **part 1, now:** E-1 + E-2 + E-3 → E-6 → E-7 → E-10 + E-9; **then Agent 7 and RAG;** **part 2:** E-5 → E-8 → E-4 (needs the most inputs) → E-11 if not already done → optional items by decision.
 
 ## 10. Regression tests required
 
