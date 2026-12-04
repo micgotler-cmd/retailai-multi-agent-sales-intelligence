@@ -52,8 +52,12 @@ def free_port() -> int:
 @contextmanager
 def server(runs_dir: Path) -> Iterator[int]:
     """A fresh `streamlit run` on a free local port, reading the given runs folder."""
-    command = Path(sys.executable).parent / "streamlit"
-    if not command.exists():
+    folder = Path(sys.executable).parent
+    # On Windows the command is streamlit.exe; without the suffix the test always skipped there.
+    command = next(
+        (folder / n for n in ("streamlit", "streamlit.exe") if (folder / n).exists()), None
+    )
+    if command is None:
         pytest.skip("the streamlit command is not next to this Python")
     port = free_port()
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}

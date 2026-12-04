@@ -146,3 +146,47 @@ Two faults in the filter added by the phase gate after P-10, both fixed:
 Also tightened: code blocks are left unchanged only when opened by exactly three backticks and the text has no `~~~` or HTML block; otherwise the whole text is cleaned.
 
 **Checks:** the three real report files are displayed identically to the saved text; tests with a Markdown parser cover named hostile cases and 40,000 random combinations (400,000 more were run once by hand); no link or image resulted. The tests use the CommonMark rules of `markdown-it`, not the browser's renderer, so the browser check below is the second line of evidence. No run file was changed.
+
+## Phase gate before the UI/UX redesign and Agent 7, 2026-12-04
+
+Required by `CLAUDE.md` and D-16 (amended 2026-12-04) before the first UI code PR; closes BLK-01 and BLK-02.
+
+**Scope:** everything on `dev` not yet on `main` (`origin/main...dev` at `bb6d44e`): #46 to #56, about 5,700 changed lines of code and tests: the Model Evaluation and Forecast pages, checked Crew 2 file access in `run_artifacts.py`, the narrow aggregator `run_series.py` (D-27), the page folder move, both crews on Home, fictional names (D-28), the saved-text filter fix. **Method:** the `security-review` skill (first use in a gate) over the full diff, with its false-positive filter (findings below confidence 8 dropped), plus the checks below. Severity policy as before (D-26).
+
+| Area | Check | Result |
+|---|---|---|
+| Code review (`security-review` skill) | Injection, path traversal, deserialization, XSS through `st.markdown`/`st.iframe`, secrets, data exposure, in every changed `app/` and `src/` file | **No high or medium finding.** One low candidate (confidence 2 of 10, filtered out): the EDA page's active-content pattern misses some HTML spellings (`<svg/onload=...>`, entity-encoded `javascript:`, `<meta http-equiv>`). Exploiting it needs write access to a local run folder, and the report is written by escaping Python, not by the LLM. Already accepted risk 3 of the previous gate and backlog DT-019 (hardening later) |
+| EDA display copy (`app/eda_display.py`, #54) | The check runs on the original report, a modified copy is embedded | Safe: every insertion is a fixed tag, a hard-coded name through `html.escape`, base64 image data or text already in the original; no new active content can form |
+| Actual sales (T-04, D-27) | Interactive charts, tables, tooltips, downloads | Actual sums only in two static pictures (`st.pyplot`); every interactive chart and table holds predictions, metrics or EDA aggregates; `run_series.py` is the only reader (symlink and outside-path refusal, 120-day cap), imported only by two pages |
+| Files and pickle | `NEVER_READ`, `model.joblib`, file access in `app/` | Unchanged; no `joblib`, `pickle`, `eval`, `open(` or `read_csv` in `app/` |
+| Agent text | Rendering of `insights.md`, `evaluation_report.md`, `model_card.md` | Through `plain_markdown`/`named_markdown`; no `unsafe_allow_html`, no `st.html` |
+| Run ids and links | Run picker, query parameters | No `st.query_params`; run ids from the listed folders and re-checked before use |
+| Dependencies (BLK-01) | `pip-audit` through `uvx` on the locked set (`uv export --frozen`), no change to `pyproject.toml` or `uv.lock` | Only `chromadb` 1.5.9, see the table below. `chromadb` 1.5.9 is the latest release (PyPI, checked 2026-12-04), so no fixed version exists; `crewai` pins `chromadb~=1.5.9` |
+| Tests | Full suite on Lilach's Windows machine with the M5 files | **1,244 passed, 1 skipped**, ruff clean; the end-to-end tests ran on the real data |
+
+### `chromadb` advisories (re-audit, D-24)
+
+The "five" of D-24 are four advisories; `pip-audit` lists PYSEC-2026-311 twice (two affected components). All four are in Chroma's **server** mode: its HTTP API and its authorization providers.
+
+| ID (aliases) | What | Reachable in embedded in-memory mode? |
+|---|---|---|
+| PYSEC-2026-311 (GHSA-f4j7-r4q5-qw2c, CVE-2026-45829) | Pre-authentication code injection through a model repository with `trust_remote_code` sent to the server API | No: needs the HTTP server and `trust_remote_code`; neither is used |
+| PYSEC-2026-3814 (GHSA-36p7-vc44-83pf, CVE-2026-45833) | Authenticated code injection, same mechanism, collection API | No: same reason |
+| PYSEC-2026-3815 (GHSA-xph7-9rjv-w5fr, CVE-2026-45831) | `SimpleRBACAuthorizationProvider` ignores tenant and collection scope | No: server authorization only |
+| PYSEC-2026-3813 (GHSA-2wm9-hf6c-p5cr, CVE-2026-45830) | Any authenticated user can access any tenant's collections | No: server authorization only |
+
+**Outcome:** accept (D-24 updated). The Agent 7 plan may use Chroma only embedded and in memory (`EphemeralClient`), never a server or `HttpClient`, never `trust_remote_code`; the guard tests of plan section 4 come with the first RAG code. A new advisory reachable in embedded mode stops Chroma (fallback: numpy).
+
+### Findings and fixes
+
+| # | Finding | Fix | Regression |
+|---|---|---|---|
+| 1 | Test portability (not a security finding): two tests failed on Windows without Developer Mode, because they create symbolic links (WinError 1314), so the gate could not pass on Lilach's machine | `tests/conftest.py`: `symlink_or_skip` (the test about refusing symlinks skips with the reason where links cannot be made) and `link_without_copy` (the real-data ingestion test uses a hard link instead, so it still runs on Windows) | The two tests themselves |
+| 2 | Test portability: the seven real-server deep-link tests (`tests/e2e/test_app_deep_links.py`) always skipped on Windows, because they looked for `streamlit` next to Python and Windows names it `streamlit.exe`; the deep-link check had never run on Lilach's machine | The test accepts either name | The seven tests now run and pass on Windows |
+
+**Accepted risks:** unchanged from the previous gate (CrewAI output store, absolute paths in failure reasons, EDA iframe, `chromadb`).
+
+### Limitations
+
+- A code review and scans, not a penetration test; no new real-browser session (the pages were checked in a browser when they were built, see the sections above).
+- No paid run was made; the network claim rests on the tests' guard and the real Flow run of 2026-12-01.
