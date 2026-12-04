@@ -80,7 +80,8 @@ def test_model_evaluation_labels_the_scores_by_the_review(crew2_run, name, repor
     if state in ra.APPROVED_STATES:
         assert "Ridge: test MAE" in labels or "Random Forest: test MAE" in labels
         assert not any("unvalidated" in label for label in labels) and not diagnostic
-        assert any(s.value.startswith("**Validated run") for s in at.success)
+        assert not any(s.value.startswith("**Validated run") for s in at.success)  # badge says it
+        assert any(m.value.startswith("On the final test, **") for m in at.markdown)  # verdict
         assert not at.error
     else:
         assert len(labels) == 4 and all(label.endswith("(unvalidated)") for label in labels)
@@ -103,7 +104,7 @@ def test_model_evaluation_labels_the_scores_by_the_review(crew2_run, name, repor
 def test_a_warning_of_a_validated_run_is_not_presented_as_a_failure(crew2_run):
     prepare(crew2_run, flow("COMPLETED_WITH_WARNINGS", warnings=[WARNING]), "completed")
     at = start(PAGE)
-    banner = next(s.value for s in at.success if s.value.startswith("**Validated run"))
+    banner = next(i.value for i in at.info if i.value.startswith("**Validated run"))
     assert "completed with warnings" in banner and "not a validation failure" in banner
     assert any(c.value == f"Warning: {WARNING}" for c in at.caption)
     assert not at.error

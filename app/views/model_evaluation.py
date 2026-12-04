@@ -60,13 +60,29 @@ DIAGNOSTIC = (
 
 
 def _status(review: ra.Review) -> None:
+    """The run's state in words where the header badge is not enough (redesign E-9): nothing more
+    for a plainly validated run, the Flow's warnings for one validated with warnings, and the full
+    reason for every run that is not validated."""
+    if review.state == ra.VALIDATED:
+        return  # the header badge says it; no second banner
     level, headline = HEADLINES[review.state]
     text = f"**{headline}** {review.message}"
     if review.state == ra.VALIDATED_WITH_WARNINGS:
         text += " The forecast passed validation; the warnings below are not a validation failure."
+        level = "info"
     getattr(st, level)(common.plain_markdown(text))
     for warning in review.warnings:
         st.caption(common.plain_markdown(f"Warning: {warning}"))
+
+
+def _verdict(metrics: dict, review: ra.Review) -> None:
+    """One sentence first (redesign E-9), from metrics.json's final-test scores."""
+    with st.container(border=True):
+        st.markdown(tables.verdict_text(metrics, review.approved))
+        st.caption(
+            f"{ui.provenance('computed')} · metrics.json, final test window, one 28-day "
+            "measurement. Details in the tabs below."
+        )
 
 
 def _diagnostic_note(review: ra.Review) -> None:
@@ -285,6 +301,7 @@ if run is not None:
     if metrics is not None:
         theme, selected = _theme(), tables.model_name(metrics["selected_model"])
         _header(run, metrics)
+        _verdict(metrics, review)
         _kpis(metrics, review)
         _limitations(run)
         views = (

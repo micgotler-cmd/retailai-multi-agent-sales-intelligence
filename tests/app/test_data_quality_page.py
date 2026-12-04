@@ -18,13 +18,24 @@ def read(run_dir: Path, name: str) -> dict:
 # ------------------------------------------------------------ with real tools
 
 
+SECTIONS = [
+    "1. Validation of the raw M5 files",
+    "2. Cleaning (rules T-13)",
+    "3. Fields and missing values (dataset contract)",
+    "4. Gate 1: clean data against the contract",
+]
+
+
 def test_page_shows_all_four_sections(tool_run):
+    """Redesign E-10: a summary row, then the four sections as boxes, closed when they pass."""
     at = start(PAGE)
-    assert [h.value for h in at.header] == [
-        "1. Validation of the raw M5 files",
-        "2. Cleaning (rules T-13)",
-        "3. Fields and missing values (dataset contract)",
-        "4. Gate 1: clean data against the contract",
+    boxes = {e.label: e for e in at.expander}
+    assert [label for label in boxes if label in SECTIONS] == SECTIONS
+    assert not any(boxes[label].proto.expanded for label in SECTIONS)  # everything passed
+    assert [m.label for m in at.metric][:3] == [
+        "Validation of the raw files",
+        "Cleaning",
+        "Gate 1: contract check",
     ]
     assert not at.warning  # nothing missing
 
@@ -96,8 +107,9 @@ def test_missing_and_broken_files_give_messages(tool_run):
     warnings = " ".join(w.value for w in at.warning)
     assert "no cleaning_log.json" in warnings
     assert "dataset_contract.json not valid JSON" in warnings
-    headers = [h.value for h in at.header]
-    assert "1. Validation of the raw M5 files" in headers  # the rest still shows
+    boxes = {e.label: e for e in at.expander}
+    assert "1. Validation of the raw M5 files" in boxes  # the rest still shows
+    assert boxes["2. Cleaning (rules T-13)"].proto.expanded  # a section with a problem opens
 
 
 # ------------------------------------------------------------- table helpers
@@ -123,3 +135,35 @@ def test_long_value_lists_are_shortened():
 def test_missing_counts_show_a_question_mark():
     rows = tables.action_rows({"actions": [{"action": "drop_rows_before_first_sale"}]})
     assert rows[0]["Result"] == "? rows dropped"
+
+
+# --------------------------------------------------- summary row (redesign E-10)
+
+
+def test_the_summary_row_matches_the_reports(tool_run):
+    quality, log, check = (
+        read(tool_run, n)
+        for n in ("quality_report.json", "cleaning_log.json", "contract_check.json")
+    )
+    at = start(PAGE)
+    tiles = {m.label: m for m in at.metric}
+    assert tiles["Validation of the raw files"].value == tables.status_label(quality["status"])
+    assert tiles["Cleaning"].value == f"{log['rows_out']:,} rows"
+    assert tiles["Gate 1: contract check"].value == tables.status_label(check["status"])
+    assert tiles["Gate 1: contract check"].proto.help.endswith("contract_check.json")
+    captions = " ".join(c.value for c in at.caption)
+    s = quality["summary"]
+    assert f"{s['passed']} of {s['checks']} checks passed" in captions
+    assert f"{len(check['checks'])} of {len(check['checks'])} rules passed" in captions
+
+
+def test_a_failed_gate_opens_its_section_and_shows_in_the_summary(tool_run):
+    check = read(tool_run, "contract_check.json")
+    check["status"] = "fail"
+    check["checks"][0]["status"] = "fail"
+    (tool_run / "contract_check.json").write_text(json.dumps(check), encoding="utf-8")
+    at = start(PAGE)
+    assert {m.label: m.value for m in at.metric}["Gate 1: contract check"] == "❌ fail"
+    boxes = {e.label: e for e in at.expander}
+    assert boxes["4. Gate 1: clean data against the contract"].proto.expanded
+    assert not boxes["1. Validation of the raw M5 files"].proto.expanded

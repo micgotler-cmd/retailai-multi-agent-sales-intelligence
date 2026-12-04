@@ -120,3 +120,48 @@ def test_hyperparameter_text(metrics):
     assert tables.hyperparameters({"alpha": 100.0}) == "alpha = 100.0"
     assert tables.hyperparameters({}) == "none"
     assert tables.model_name("unknown_model") == "unknown_model"
+
+
+# ---------------------------------------------------------------- verdict (redesign E-9)
+
+
+def verdict_metrics() -> dict:
+    ours = {"A": 1.0, "B": 2.0, "C": 3.0, "D": 4.0}
+    base = {"A": 2.0, "B": 1.0, "C": 3.0, "D": 5.0}
+    return {
+        "selected_model": "ridge",
+        "test": {
+            "overall": {"mae": 2.0},
+            "improvement_over_baseline_mae": 0.5,
+            "per_item": {k: {"mae": v} for k, v in ours.items()},
+            "seasonal_naive": {
+                "overall": {"mae": 2.5},
+                "per_item": {k: {"mae": v} for k, v in base.items()},
+            },
+        },
+    }
+
+
+def test_the_verdict_counts_products_from_the_saved_scores():
+    from app import tables
+
+    v = tables.verdict(verdict_metrics())
+    assert (v["lower"], v["higher"], v["equal"], v["products"]) == (2, 1, 1, 4)
+    assert v["model"] == "Ridge" and v["model_mae"] == 2.0 and v["baseline"] == 2.5
+    assert v["percent"] == pytest.approx(20.0)
+
+
+def test_the_verdict_sentence_and_its_unvalidated_label():
+    from app import tables
+
+    text = tables.verdict_text(verdict_metrics(), approved=True)
+    assert text.startswith(
+        "On the final test, **Ridge has a lower error than Seasonal Naive on 2 of 4"
+    )
+    assert "higher on 1, equal on 1" in text and "2.0000 against 2.5000, 20.0% lower" in text
+    worse = verdict_metrics()
+    worse["test"]["improvement_over_baseline_mae"] = -0.5
+    assert "20.0% higher" in tables.verdict_text(worse, approved=True)
+    assert tables.verdict_text(verdict_metrics(), approved=False).startswith(
+        "**Not validated, for diagnosis only:**"
+    )
