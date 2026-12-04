@@ -6,14 +6,16 @@ exercises the fallback. Nothing here runs a crew or calls a model.
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import html
 import re
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from app import charts, product_names, tables
+from app import charts, eda_display, product_names, tables
 from src.data.scope import load_scope
 from src.repositories import run_artifacts as ra
 from tests.app.test_flow_run_in_app import PAGES
@@ -67,17 +69,25 @@ def test_nothing_under_src_knows_the_names():
     assert users == []
 
 
-def test_the_key_of_a_text_lists_named_products_once_and_leaves_the_text():
-    body = "FOODS_3_234 at 9.32 [F33]; HOBBIES_1_002 [F35], FOODS_3_234, FOODS_9_999"
-    assert product_names.mentioned(body) == ["FOODS_3_234", "HOBBIES_1_002"]
-    assert product_names.mentioned("no products here") == []
+def test_a_text_gets_names_before_its_codes_and_nothing_else_changes():
+    original = (
+        "Store CA_1: FOODS_3_234 at 9.32 [F33]; range [F77] (FOODS_1_015). For FOODS, "
+        "`HOBBIES_1_002` and HOUSEHOLD_2; unknown FOODS_9_999 and TX_9; FOODS_extra.\n"
+        "```\nFOODS_3_234 CA_1\n```\n"
+    )
+    shown = product_names.annotate(original)
+    assert "Store Westside Market (CA_1): Salted Crackers (FOODS_3_234) at 9.32 [F33]" in shown
+    assert "[F77] (Corn Flakes (FOODS_1_015)). For Food (FOODS)," in shown
+    assert "Acrylic Paint Set (`HOBBIES_1_002`) and Pharmacy & personal care (HOUSEHOLD_2)" in shown
+    assert "unknown FOODS_9_999 and TX_9; FOODS_extra." in shown
+    assert "```\nFOODS_3_234 CA_1\n```" in shown  # code fences are untouched
+    assert re.findall(r"\[F\d+\]|\d+\.\d+", shown) == re.findall(r"\[F\d+\]|\d+\.\d+", original)
+    assert product_names.annotate("no codes, 12 [F1]") == "no codes, 12 [F1]"
 
 
 def test_the_store_has_one_label_that_keeps_the_id():
     assert product_names.store_label(load_scope().store_id) == "Westside Market (CA_1)"
     assert product_names.store_label("TX_1") == "TX_1"
-    text_with_ids = "store `CA_1`, FOODS_3_234, CA_1 and TX_9"
-    assert product_names.mentioned_stores(text_with_ids) == ["CA_1"]
 
 
 # ---------------------------------------------------------------- numbers are untouched
@@ -145,6 +155,10 @@ def test_the_displayed_eda_report_only_gains_the_store_name_and_a_name_column(to
         restored = restored.replace(
             f"<tr><td>{product_names.name(item)}</td><td>{item}</td>", f"<tr><td>{item}</td>"
         )
+    for code in ("FOODS_1", "HOBBIES_1", "FOODS", "HOBBIES"):
+        restored = restored.replace(
+            f"<td>{html.escape(product_names.annotate(code))}</td>", f"<td>{code}</td>"
+        )
     assert restored == original
 
 
@@ -211,18 +225,20 @@ def test_home_shows_the_store_by_name_and_id(crew2_run):
     assert metric == "Westside Market (CA_1)"
 
 
-def test_the_contract_text_keeps_the_id_and_gets_a_store_key(crew2_run):
+def test_the_contract_texts_and_checks_are_shown_with_the_store_name(crew2_run):
     at = start("views/data_quality.py")
-    assert any("One store (CA_1)" in m.value for m in at.markdown)
-    assert any(c.value.startswith("Store in this text: Westside Market") for c in at.caption)
+    assert any("One store (Westside Market (CA_1))" in m.value for m in at.markdown)
+    results = " ".join(
+        str(v) for d in at.dataframe if "Result" in d.value for v in d.value["Result"]
+    )
+    assert "Westside Market (CA_1)" in results
 
 
-def test_the_limitations_box_names_the_store_of_its_text(crew2_run):
+def test_the_limitations_box_adds_names_to_its_text(crew2_run, names):
     card = crew2_run / "model_card.md"
     card.write_text(f"# Card\n\n## Limitations\n\n- One store (CA_1); {ITEMS[0]}.\n", "utf-8")
-    at = start("views/model_evaluation.py")
-    assert not at.exception
-    assert any(c.value.startswith("Store in this text: Westside Market") for c in at.caption)
+    shown = " ".join(m.value for m in start("views/model_evaluation.py").markdown)
+    assert f"One store (Westside Market (CA_1)); {names[ITEMS[0]]} ({ITEMS[0]})." in shown
 
 
 def test_the_actual_vs_predicted_filter_lists_products_by_name(crew2_run, names):
@@ -230,32 +246,28 @@ def test_the_actual_vs_predicted_filter_lists_products_by_name(crew2_run, names)
     assert f"{names[ITEMS[0]]} ({ITEMS[0]})" in products[0].options
 
 
-def test_a_text_naming_the_store_gets_a_key_and_stays_unchanged(crew2_run):
-    body = "# Insights\n\nStore CA_1, 20 [F01] products.\n"
-    (crew2_run / "insights.md").write_text(body, encoding="utf-8")
-    at = start("views/insights.py")
-    assert "Store CA_1, 20 [F01]" in "\n".join(m.value for m in at.markdown)
-    assert any(c.value.startswith("Store in this text: Westside Market (CA_1)") for c in at.caption)
-    assert (crew2_run / "insights.md").read_text(encoding="utf-8") == body
-
-
-def test_report_texts_keep_their_ids_and_citations(crew2_run, names):
-    body = f"# Insights\n\n- Highest average: {ITEMS[0]} at 9.32 [F33] units per day.\n"
+def test_the_insights_are_shown_with_names_and_citations_and_the_file_is_unchanged(
+    crew2_run, names
+):
+    body = f"# Insights\n\n- Store CA_1. Highest: {ITEMS[0]} at 9.32 [F33] units per day.\n"
     (crew2_run / "insights.md").write_text(body, encoding="utf-8")
     at = start("views/insights.py")
     shown = "\n".join(m.value for m in at.markdown)
-    assert f"{ITEMS[0]} at 9.32 [F33]" in shown and names[ITEMS[0]] not in shown
-    assert "Products mentioned (synthetic names)" in [e.label for e in at.expander]
+    assert (
+        f"Store Westside Market (CA_1). Highest: {names[ITEMS[0]]} ({ITEMS[0]}) at 9.32 [F33]"
+        in shown
+    )
+    assert product_names.ADDED_ON_SCREEN in [c.value for c in at.caption]
     assert (crew2_run / "insights.md").read_text(encoding="utf-8") == body
 
 
-def test_the_evaluation_report_gets_a_key_and_keeps_its_ids(crew2_run, names):
-    original, _ = ra.load_run(crew2_run.name, crew2_run.parent).report_text("evaluation_report.md")
-    assert ITEMS[0] in original
-    at = start("views/model_evaluation.py")
-    shown = "\n".join(m.value for m in at.markdown)
-    assert ITEMS[0] in shown and not any(re.search(rf"{v}\b", shown) for v in names.values())
-    assert "Products mentioned (synthetic names)" in [e.label for e in at.expander]
+def test_the_evaluation_report_is_shown_with_names_and_the_file_is_unchanged(crew2_run, names):
+    path = crew2_run / "evaluation_report.md"
+    before = path.read_bytes()
+    assert ITEMS[0].encode() in before
+    shown = "\n".join(m.value for m in start("views/model_evaluation.py").markdown)
+    assert f"{names[ITEMS[0]]} ({ITEMS[0]})" in shown
+    assert path.read_bytes() == before
 
 
 def test_visiting_every_page_changes_no_run_file(crew2_run, names):
@@ -270,3 +282,95 @@ def test_visiting_every_page_changes_no_run_file(crew2_run, names):
     for page in PAGES:
         assert not start(page).exception
     assert digests() == before
+
+
+# ---------------------------------------------------------------- the report pictures
+
+
+def eda_tables() -> dict:
+    items = [
+        {
+            "item_id": ITEMS[0],
+            "demand_group": "high",
+            "avg_daily_units": 4.5,
+            "zero_sales_share_pct": 12.0,
+        },
+        {
+            "item_id": ITEMS[1],
+            "demand_group": "low",
+            "avg_daily_units": 0.5,
+            "zero_sales_share_pct": 70.0,
+        },
+    ]
+    snap = [
+        {"segment": "all", "with": 2.0, "without": 1.5},
+        {"segment": "FOODS", "with": 2.5, "without": 2.0},
+    ]
+    events = [
+        {"event_type": "no event", "avg_daily_units_per_item": 1.8},
+        {"event_type": "Cultural", "avg_daily_units_per_item": 2.1},
+    ]
+    return {"items": items, "snap": snap, "event_types": events}
+
+
+def test_the_redrawn_pictures_hold_the_summary_values_with_names(names):
+    tables_ = eda_tables()
+    ax = eda_display.item_figure(tables_["items"], "avg_daily_units", "units per day").axes[0]
+    assert [bar.get_width() for bar in ax.patches] == [4.5, 0.5]
+    assert [t.get_text() for t in ax.get_yticklabels()] == [f"{names[i]} ({i})" for i in ITEMS[:2]]
+    left, right = eda_display.snap_figure(tables_["snap"], tables_["event_types"]).axes
+    assert [bar.get_height() for bar in left.patches] == [2.0, 2.5, 1.5, 2.0]
+    assert [t.get_text() for t in left.get_xticklabels()] == ["all", "Food\n(FOODS)"]
+    assert [bar.get_height() for bar in right.patches] == [1.8, 2.1]
+
+
+def pictures(report: str) -> dict[str, bytes]:
+    found = re.findall(r"<img alt='([^']*)' src='data:image/png;base64,([^']*)'", report)
+    return {title: base64.b64decode(data) for title, data in found}
+
+
+def test_only_the_pictures_with_codes_are_drawn_again(tool_run, names):
+    original = (tool_run / "eda_report.html").read_text(encoding="utf-8")
+    summary = ra.load_run(tool_run.name, tool_run.parent).json("eda_summary.json")
+    shown = eda_display.displayed_report(original, summary)
+    before, after = pictures(original), pictures(shown)
+    assert list(before) == list(after) and len(before) == 8
+    redrawn = {eda_display.AVERAGE, eda_display.ZERO_DAYS, eda_display.SNAP}
+    assert {t for t in before if before[t] != after[t]} == redrawn
+    assert all(data.startswith(b"\x89PNG") for data in after.values())
+    assert "In the legend: FOODS = Food" in shown
+    assert "<script" not in shown.lower()
+    assert (tool_run / "eda_report.html").read_text(encoding="utf-8") == original
+
+
+@pytest.mark.parametrize("summary", [None, {}, {"tables": {"items": [{"item_id": "x"}]}}])
+def test_without_usable_summary_tables_the_pictures_stay(tool_run, summary):
+    original = (tool_run / "eda_report.html").read_text(encoding="utf-8")
+    assert pictures(eda_display.displayed_report(original, summary)) == pictures(original)
+
+
+# ---------------------------------------------------------------- no code without its name
+
+CODE = re.compile(r"\b(?:(?:FOODS|HOUSEHOLD|HOBBIES)(?:_\d(?:_\d{3})?)?|CA_1)\b")
+IN_BRACKETS = re.compile(r"\(`?" + CODE.pattern + r"`?\)")
+
+
+def bare(value) -> bool:
+    return bool(CODE.search(IN_BRACKETS.sub("", str(value))))
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_no_screen_shows_a_code_without_its_name(crew2_run, names, page):
+    at = start(page)
+    found = []
+    for table in (d.value for d in at.dataframe):
+        for column in table.columns:
+            if column == "Product ID":  # always beside the Product column
+                assert "Product" in table.columns
+                continue
+            found += [v for v in table[column].astype(str) if bare(v)]
+    found += [o for m in at.multiselect for o in m.options if bare(o)]
+    for kind in ("markdown", "caption", "success", "warning", "info"):
+        found += [e.value for e in getattr(at, kind) if bare(e.value)]
+    found += [m.value for m in at.metric if bare(m.value)]
+    assert not found, found[:5]

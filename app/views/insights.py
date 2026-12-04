@@ -79,8 +79,7 @@ if run is not None:
 
     if text is not None:
         _source_banner(run.report, marker)
-        st.markdown(common.plain_markdown(_without_fallback_note(text) if marker else text))
-        common.mentioned_names(text)
+        common.named_markdown(_without_fallback_note(text) if marker else text)
 
     if summary is not None:
         tables = summary.get("tables") or {}
@@ -174,9 +173,11 @@ if run is not None:
                     [
                         {
                             "Id": f.get("id"),
-                            "Value": fmt(f.get("value"), f.get("unit", "")),
+                            "Value": product_names.annotate(
+                                str(fmt(f.get("value"), f.get("unit", "")))
+                            ),
                             "Unit": f.get("unit"),
-                            "Definition": f.get("definition"),
+                            "Definition": product_names.annotate(str(f.get("definition") or "")),
                             "Product": _fact_product(f),
                         }
                         for f in facts

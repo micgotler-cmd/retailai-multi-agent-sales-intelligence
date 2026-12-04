@@ -13,7 +13,7 @@ import re
 
 import streamlit as st
 
-from app import charts, common, product_names
+from app import charts, common, eda_display, product_names
 
 REPORT = "eda_report.html"
 SUMMARY = "eda_summary.json"
@@ -33,9 +33,8 @@ def _theme() -> str | None:
         return None
 
 
-def _products_by_name(run) -> None:
-    """The report's two per-product charts again, with names (its own are pictures with ids)."""
-    summary = run.json(SUMMARY)
+def _products_by_name(summary: dict | None) -> None:
+    """The report's two per-product charts again, with names, as interactive charts."""
     rows = ((summary or {}).get("tables") or {}).get("items")
     needed = {"item_id", "demand_group", *ITEM_CHARTS}
     if not rows or not all(isinstance(r, dict) and needed <= set(r) for r in rows):
@@ -64,11 +63,13 @@ if run is not None:
             "Training period only (T-09). Computed by deterministic Python; differences for "
             "SNAP days, events and prices are associations, not causal effects."
         )
-        _products_by_name(run)
+        summary = run.json(SUMMARY)
+        _products_by_name(summary)
         st.header("EDA report")
         st.caption(
-            "The report shown here gets the store's name and a name column in its two product "
-            "tables. Its charts keep the product ids, and the download is the original file."
+            "The report shown here has names added: the store, products, departments and "
+            "categories, with the product charts drawn again from the same values. The download "
+            "is the original file, with codes only."
         )
         st.download_button(
             "Download the EDA report (HTML)",
@@ -82,4 +83,4 @@ if run is not None:
                 "EDA step never writes, so it is not displayed here. Check the run folder."
             )
         else:
-            st.iframe(product_names.name_report(html), height=1400)
+            st.iframe(eda_display.displayed_report(html, summary), height=1400)

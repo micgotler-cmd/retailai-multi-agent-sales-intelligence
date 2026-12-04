@@ -133,3 +133,16 @@ Start a fresh server (`uv run streamlit run app/streamlit_app.py --server.port 8
 6. Download `forecast.csv`: columns `run_id` to `model_version`, no actual sales.
 7. Select `20261201-094833-5d2878`: a "not validated by the Flow" warning.
 8. Home: Crew 2 in the diagram, the Flow result, three passed gates, Crew 2 outputs.
+
+## Text filter for saved texts (`plain_markdown`), 2026-12-04
+
+Two faults in the filter added by the phase gate after P-10, both fixed:
+
+| Fault | Effect | Fix |
+|---|---|---|
+| Text after a citation was read as a link target | The screen dropped content of correct files: `29.0% [F53] (2.63 [F51] vs 2.04 [F52])` showed as `29.0% F53`, `[F77] (FOODS_1_015)` lost the product, `[F14][F15]` lost the second citation | A target must follow with no space (the Markdown rule); a citation is never a link text to unwrap or a `[ref]` target |
+| A link definition inside a quote or list item was not removed | With a protocol-relative address it made a clickable link (confirmed with a Markdown parser) | After the removal rules, no `](` and no `]:` is left outside code blocks, so no link, image or definition can form |
+
+Also tightened: code blocks are left unchanged only when opened by exactly three backticks and the text has no `~~~` or HTML block; otherwise the whole text is cleaned.
+
+**Checks:** the three real report files are displayed identically to the saved text; tests with a Markdown parser cover named hostile cases and 40,000 random combinations (400,000 more were run once by hand); no link or image resulted. The tests use the CommonMark rules of `markdown-it`, not the browser's renderer, so the browser check below is the second line of evidence. No run file was changed.
