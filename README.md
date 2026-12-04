@@ -128,6 +128,7 @@ The app only reads finished runs: it never trains, calls an LLM or loads `model.
 | [security-reviews.md](docs/security-reviews.md) | Security reviews and accepted risks |
 | [decisions.md](docs/decisions.md) | Decision log and open items |
 | [progress.md](docs/progress.md) | Shared progress tracker |
+| [deferred-tasks.md](docs/deferred-tasks.md) | Backlog of flagged and deferred tasks |
 | [project-plan-simple.html](docs/project-plan-simple.html) | The whole plan in simple words (open in a browser) |
 | [project-presentation-guide-he.md](docs/project-presentation-guide-he.md) | Hebrew guide for the presentation and demo ([HTML](docs/project-presentation-guide-he.html)) |
 | [architecture-plan.md](docs/architecture-plan.md) | The planning document these docs were generated from |
